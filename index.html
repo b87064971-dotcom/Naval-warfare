@@ -371,23 +371,6 @@
           fuelRate: 26,
           ammoRate: 14
         },
-        fleet_oiler: {
-          name: 'Fleet Oiler & Repair Ship',
-          category: 'surface',
-          factions: ['allied', 'hostile', 'coastguard'],
-          role: 'Active Hull Repair + Fuel Replenishment',
-          hp: 920,
-          speed: 16.0,
-          length: 44,
-          beam: 7.0,
-          weaponType: 'none',
-          fireInterval: 99,
-          range: 0,
-          damage: 0,
-          supportRadius: 125,
-          repairRate: 26,
-          fuelRate: 24
-        },
         combat_repair_ship: {
           name: 'Armored Repair & Oiler Vessel',
           category: 'surface',
@@ -456,34 +439,6 @@
           maxAmmo: 18,
           reloadTime: 2.6,
           minelayer: true
-        },
-        cg_response_boat: {
-          name: 'CG Fast Interceptor Boat',
-          category: 'surface',
-          factions: ['coastguard'],
-          role: 'Twin Autocannons + High Speed',
-          hp: 260,
-          speed: 23.0,
-          length: 22,
-          beam: 4.2,
-          weaponType: 'cannon',
-          fireInterval: 0.95,
-          range: 155,
-          damage: 11
-        },
-        pirate_raider: {
-          name: 'Pirate Rocket Gunboat',
-          category: 'surface',
-          factions: ['pirate'],
-          role: 'Deck Rockets + Heavy Cannon',
-          hp: 380,
-          speed: 23.0,
-          length: 26,
-          beam: 4.6,
-          weaponType: 'mixed',
-          fireInterval: 0.9,
-          range: 185,
-          damage: 26
         },
         pirate_dhow: {
           name: 'Pirate Armed Brig',
@@ -1042,7 +997,7 @@
       }
 
       // =========================================================================
-      // 4. SMOOTH HULL, SUPERSTRUCTURE, TURRET & DETAILED AIRCRAFT BUILDERS
+      // 4. SMOOTH HULL, CARRIER DECK, NAV LIGHTS & AIRCRAFT BUILDERS
       // =========================================================================
       function createSmoothHullGeometry(length, beam, height, taperRatio = 0.8) {
         const halfL = length * 0.5;
@@ -1144,6 +1099,44 @@
         return { outerCone, innerCone };
       }
 
+      function attachNavigationLights(targetGroup, opts = {}) {
+        const halfW = opts.halfW || 2.5;
+        const halfL = opts.halfL || 6.0;
+        const yPos = opts.yPos || 1.2;
+        const mastY = opts.mastY || (yPos + 1.8);
+        const size = opts.size || 0.34;
+        const isAir = Boolean(opts.isAir);
+
+        const portMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+        const stbdMat = new THREE.MeshBasicMaterial({ color: 0x22ff66 });
+        const sternMat = new THREE.MeshBasicMaterial({ color: isAir ? 0xf8fafc : 0xfbbf24 });
+        const mastMat = new THREE.MeshBasicMaterial({ color: isAir ? 0xff3b30 : 0xffffff });
+
+        const lightGeo = new THREE.SphereGeometry(size, 8, 8);
+
+        // Port (left = -X in ship/aircraft coordinates where +Z is bow/nose)
+        const portLight = new THREE.Mesh(lightGeo, portMat);
+        portLight.position.set(-halfW, yPos, halfL * 0.35);
+        targetGroup.add(portLight);
+
+        // Starboard (right = +X)
+        const stbdLight = new THREE.Mesh(lightGeo, stbdMat);
+        stbdLight.position.set(halfW, yPos, halfL * 0.35);
+        targetGroup.add(stbdLight);
+
+        // Stern light (-Z)
+        const sternLight = new THREE.Mesh(lightGeo, sternMat);
+        sternLight.position.set(0, yPos, -halfL * 0.92);
+        targetGroup.add(sternLight);
+
+        // Masthead / anti-collision beacon
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(size * 1.15, 8, 8), mastMat);
+        beacon.position.set(0, mastY, isAir ? -halfL * 0.15 : 0);
+        targetGroup.add(beacon);
+
+        targetGroup.userData.navLights = { portLight, stbdLight, sternLight, beacon };
+      }
+
       function buildVesselMesh(key, faction) {
         const spec = UNIT_SPECS[key];
         const pal = FACTION_PALETTE[faction] || FACTION_PALETTE.allied;
@@ -1192,6 +1185,15 @@
           const sternFin = new THREE.Mesh(new THREE.BoxGeometry(beam * 1.15, 0.14, 1.4), trimMat);
           sternFin.position.set(0, 0, -bodyLen * 0.56);
           group.add(sternFin);
+
+          attachNavigationLights(group, {
+            halfW: beam * 0.46,
+            halfL: len * 0.48,
+            yPos: beam * 0.35,
+            mastY: rad * 2.7,
+            size: 0.32,
+            isAir: false
+          });
 
           return group;
         }
@@ -1242,6 +1244,15 @@
           }
           group.userData.patriotMounts = patriotMounts;
 
+          attachNavigationLights(group, {
+            halfW: len * 0.44,
+            halfL: len * 0.44,
+            yPos: 4.6,
+            mastY: 9.7,
+            size: 0.42,
+            isAir: false
+          });
+
           return group;
         }
 
@@ -1276,6 +1287,171 @@
           fwdTurret.position.set(0, 2.05, len * 0.26);
           group.add(fwdTurret);
           group.userData.fwdTurret = fwdTurret;
+
+          attachNavigationLights(group, {
+            halfW: beam * 0.52,
+            halfL: len * 0.48,
+            yPos: 1.9,
+            mastY: 4.85,
+            size: 0.34,
+            isAir: false
+          });
+
+          return group;
+        }
+
+        const isCarrier = isCarrierKey(key);
+        const isSkiJump = key === 'flanker_carrier' || key === 'su57_carrier';
+        const isSuperCarrier = key === 'fleet_carrier' || isSkiJump || key === 'j50_carrier';
+
+        if (isCarrier) {
+          const hullH = isSuperCarrier ? 2.5 : 2.15;
+          const hull = new THREE.Mesh(createSmoothHullGeometry(len, beam * 0.94, hullH, 0.86), hullMat);
+          hull.castShadow = true;
+          hull.receiveShadow = true;
+          group.add(hull);
+
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.98, 0.24, len * 0.86), trimMat);
+          stripe.position.set(0, hullH * 0.68, 0);
+          group.add(stripe);
+
+          // Wide overhanging flat-top flight deck
+          const flightDeckW = beam * (isSuperCarrier ? 1.18 : 1.08);
+          const flightDeckL = len * 0.96;
+          const deckTopY = hullH + 0.42;
+          group.userData.deckTopY = deckTopY;
+
+          const flightDeckMat = new THREE.MeshStandardMaterial({
+            color: key === 'j50_carrier' ? 0x1e293b : 0x27303f,
+            roughness: 0.76,
+            metalness: 0.18
+          });
+          const flightDeck = new THREE.Mesh(new THREE.BoxGeometry(flightDeckW, 0.34, flightDeckL), flightDeckMat);
+          flightDeck.position.set(0, deckTopY - 0.12, 0);
+          flightDeck.castShadow = true;
+          flightDeck.receiveShadow = true;
+          group.add(flightDeck);
+
+          // Angled landing deck extension on port-aft quarter
+          const angledDeck = new THREE.Mesh(
+            new THREE.BoxGeometry(flightDeckW * 0.42, 0.28, flightDeckL * 0.48),
+            flightDeckMat
+          );
+          angledDeck.position.set(-flightDeckW * 0.34, deckTopY - 0.14, -flightDeckL * 0.14);
+          angledDeck.rotation.y = 0.16;
+          angledDeck.receiveShadow = true;
+          group.add(angledDeck);
+
+          // Ski-jump ramp on Kuznetsov / Su-57 heavy carriers
+          if (isSkiJump) {
+            const rampPivot = new THREE.Group();
+            rampPivot.position.set(0, deckTopY, flightDeckL * 0.34);
+            rampPivot.rotation.x = -0.21;
+            const rampMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(flightDeckW * 0.72, 0.32, flightDeckL * 0.22),
+              flightDeckMat
+            );
+            rampMesh.position.set(0, 0, flightDeckL * 0.1);
+            rampMesh.castShadow = true;
+            rampPivot.add(rampMesh);
+
+            const rampEdge = new THREE.Mesh(
+              new THREE.BoxGeometry(flightDeckW * 0.74, 0.1, 0.35),
+              trimMat
+            );
+            rampEdge.position.set(0, 0.16, flightDeckL * 0.2);
+            rampPivot.add(rampEdge);
+            group.add(rampPivot);
+          }
+
+          // Runway centerlines, catapult tracks & arresting wires
+          const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+          const yellowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+          for (const zOff of [-0.26, -0.1, 0.06, 0.22]) {
+            const dash = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, flightDeckL * 0.08), lineMat);
+            dash.position.set(-flightDeckW * 0.14, deckTopY + 0.06, zOff * flightDeckL);
+            group.add(dash);
+          }
+          for (const catX of [-flightDeckW * 0.18, flightDeckW * 0.04]) {
+            const catLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, flightDeckL * 0.44), yellowMat);
+            catLine.position.set(catX, deckTopY + 0.06, flightDeckL * 0.16);
+            group.add(catLine);
+          }
+          for (let w = 0; w < 3; w++) {
+            const wire = new THREE.Mesh(new THREE.BoxGeometry(flightDeckW * 0.36, 0.04, 0.12), darkMetalMat);
+            wire.position.set(-flightDeckW * 0.24, deckTopY + 0.06, -flightDeckL * (0.24 + w * 0.045));
+            wire.rotation.y = 0.16;
+            group.add(wire);
+          }
+
+          // Deck elevator platforms
+          for (const [ex, ez] of [
+            [flightDeckW * 0.34, flightDeckL * 0.16],
+            [-flightDeckW * 0.34, flightDeckL * 0.18]
+          ]) {
+            const elev = new THREE.Mesh(
+              new THREE.BoxGeometry(flightDeckW * 0.2, 0.1, flightDeckL * 0.13),
+              new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.4 })
+            );
+            elev.position.set(ex, deckTopY + 0.04, ez);
+            group.add(elev);
+          }
+
+          // Offset starboard carrier island superstructure + mast + rotating radar
+          const islandX = flightDeckW * 0.33;
+          const islandZ = isSuperCarrier ? -len * 0.14 : -len * 0.04;
+          const islandW = beam * 0.22;
+          const islandH = isSuperCarrier ? 4.4 : 3.4;
+          const islandL = len * 0.21;
+
+          const island = new THREE.Mesh(new THREE.BoxGeometry(islandW, islandH, islandL), superMat);
+          island.position.set(islandX, deckTopY + islandH * 0.5, islandZ);
+          island.castShadow = true;
+          group.add(island);
+
+          const islandBridge = new THREE.Mesh(new THREE.BoxGeometry(islandW * 1.18, 0.95, islandL * 0.65), superMat);
+          islandBridge.position.set(islandX - islandW * 0.15, deckTopY + islandH - 0.35, islandZ + islandL * 0.12);
+          islandBridge.castShadow = true;
+          group.add(islandBridge);
+
+          const islandStripe = new THREE.Mesh(new THREE.BoxGeometry(islandW * 1.04, 0.24, islandL * 1.02), trimMat);
+          islandStripe.position.set(islandX, deckTopY + islandH * 0.72, islandZ);
+          group.add(islandStripe);
+
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.18, 4.8, 12), darkMetalMat);
+          mast.position.set(islandX, deckTopY + islandH + 2.3, islandZ - islandL * 0.1);
+          group.add(mast);
+
+          const radar = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.42, 0.22, 0.2), trimMat);
+          radar.position.set(islandX, deckTopY + islandH + 4.5, islandZ - islandL * 0.1);
+          group.add(radar);
+          group.userData.radar = radar;
+
+          // Point-defense Patriot launchers on sponsons (no battleship main gun turrets)
+          if (faction !== 'pirate') {
+            const carrierPatriotMounts = [];
+            for (const [px, pz] of [
+              [-flightDeckW * 0.44, len * 0.24],
+              [flightDeckW * 0.44, len * 0.24],
+              [-flightDeckW * 0.44, -len * 0.32],
+              [flightDeckW * 0.44, -len * 0.32]
+            ]) {
+              const pLauncher = createPatriotLauncher(0.85, darkMetalMat, trimMat);
+              pLauncher.position.set(px, deckTopY + 0.1, pz);
+              group.add(pLauncher);
+              carrierPatriotMounts.push(pLauncher);
+            }
+            group.userData.patriotMounts = carrierPatriotMounts;
+          }
+
+          attachNavigationLights(group, {
+            halfW: flightDeckW * 0.5,
+            halfL: flightDeckL * 0.5,
+            yPos: deckTopY + 0.35,
+            mastY: deckTopY + islandH + 4.8,
+            size: 0.46,
+            isAir: false
+          });
 
           return group;
         }
@@ -1327,7 +1503,6 @@
         }
 
         if (isSupportShipKey(key)) {
-          // Oiler tanks, replenishment booms & repair crane gantry
           for (const zTank of [-len * 0.18, len * 0.08]) {
             const tank = new THREE.Mesh(
               new THREE.CylinderGeometry(beam * 0.28, beam * 0.28, len * 0.2, 16),
@@ -1433,6 +1608,15 @@
           }
         }
 
+        attachNavigationLights(group, {
+          halfW: beam * 0.48,
+          halfL: len * 0.48,
+          yPos: hullH + 0.55,
+          mastY: hullH + 4.4,
+          size: 0.34,
+          isAir: false
+        });
+
         return group;
       }
 
@@ -1482,11 +1666,7 @@
           const hTail = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.16, 1.5), bodyMat);
           hTail.position.set(0, 0.35, -fuseLen * 0.45);
           group.add(hTail);
-
-          return group;
-        }
-
-        if (key === 'strategic_bomber') {
+        } else if (key === 'strategic_bomber') {
           const fuseLen = 13.4;
           const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, fuseLen, 18), bodyMat);
           fuse.rotation.x = Math.PI / 2;
@@ -1518,10 +1698,7 @@
           group.add(vTail);
 
           group.userData.afterburners = afterburners;
-          return group;
-        }
-
-        if (key === 'ucav_drone') {
+        } else if (key === 'ucav_drone') {
           const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 4.2), bodyMat);
           body.castShadow = true;
           group.add(body);
@@ -1543,10 +1720,7 @@
 
           afterburners.push(addAfterburnerPlume(group, 0, 0, -2.15, 0.62));
           group.userData.afterburners = afterburners;
-          return group;
-        }
-
-        if (key === 'apache_heli') {
+        } else if (key === 'apache_heli') {
           const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.15, 5.2), bodyMat);
           fuse.position.set(0, 0.15, 0.2);
           fuse.castShadow = true;
@@ -1649,11 +1823,7 @@
             wheel.position.set(side * 0.92, -1.12, 1.25);
             group.add(wheel);
           }
-
-          return group;
-        }
-
-        if (key === 'lmg_heli' || key === 'pirate_gyro') {
+        } else if (key === 'lmg_heli' || key === 'pirate_gyro') {
           const pod = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 16), bodyMat);
           pod.scale.set(0.92, 0.98, 1.75);
           pod.castShadow = true;
@@ -1689,11 +1859,7 @@
             skid.position.set(side * 0.75, -1.15, 0);
             group.add(skid);
           }
-          return group;
-        }
-
-        if (key === 'j50_fighter') {
-          // Tailless / swept stealth delta-wing J-50 profile with blended fuselage & twin nozzles
+        } else if (key === 'j50_fighter') {
           const fuseLen = 10.6;
           const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, fuseLen * 0.78), bodyMat);
           body.position.set(0, 0.06, -0.2);
@@ -1735,10 +1901,7 @@
           }
 
           group.userData.afterburners = afterburners;
-          return group;
-        }
-
-        if (key === 'su57_fighter' || key === 'su_flanker') {
+        } else if (key === 'su57_fighter' || key === 'su_flanker') {
           const isSu57 = key === 'su57_fighter';
           const fuseLen = 10.4;
           const centerSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.68, fuseLen * 0.84, 16), bodyMat);
@@ -1828,76 +1991,86 @@
           group.add(canopy);
 
           group.userData.afterburners = afterburners;
-          return group;
+        } else {
+          const isStrike = key === 'strike_jet';
+          const fuseLen = isStrike ? 8.8 : 7.2;
+          const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.74, fuseLen, 18), bodyMat);
+          fuse.rotation.x = Math.PI / 2;
+          fuse.castShadow = true;
+          group.add(fuse);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.47, 2.25, 18), trimMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.z = fuseLen * 0.5 + 0.98;
+          group.add(nose);
+
+          const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 14), canopyMat);
+          canopy.scale.set(0.86, 0.66, 1.95);
+          canopy.position.set(0, 0.48, 0.85);
+          group.add(canopy);
+
+          const wingSpan = isStrike ? 9.0 : 6.8;
+          const wings = new THREE.Mesh(new THREE.BoxGeometry(wingSpan, 0.14, 2.35), bodyMat);
+          wings.rotation.y = isStrike ? 0.18 : 0.06;
+          wings.position.set(0, 0, -0.2);
+          wings.castShadow = true;
+          group.add(wings);
+
+          for (const side of [-1, 1]) {
+            const duct = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 1.85), darkMetalMat);
+            duct.position.set(side * 0.58, -0.18, 0.55);
+            group.add(duct);
+
+            const lerxStrake = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.1, 2.1), trimMat);
+            lerxStrake.rotation.y = side * 0.2;
+            lerxStrake.position.set(side * 0.72, 0.08, 0.85);
+            group.add(lerxStrake);
+
+            const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.75, 12), darkMetalMat);
+            exhaust.rotation.x = Math.PI / 2;
+            exhaust.position.set(side * (isStrike ? 0.34 : 0), 0, -fuseLen * 0.52);
+            group.add(exhaust);
+
+            afterburners.push(addAfterburnerPlume(group, side * (isStrike ? 0.34 : 0), 0, -fuseLen * 0.52 - 0.35, isStrike ? 0.95 : 0.85));
+
+            const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 1.45), trimMat);
+            vTail.rotation.z = side * -0.22;
+            vTail.position.set(side * 1.15, 0.65, -fuseLen * 0.42);
+            group.add(vTail);
+
+            const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.1), darkMetalMat);
+            pylon.position.set(side * 2.55, -0.1, 0.2);
+            group.add(pylon);
+
+            const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8), canopyMat);
+            gunBarrel.rotation.x = Math.PI / 2;
+            gunBarrel.position.set(side * 1.45, -0.22, 1.25);
+            group.add(gunBarrel);
+
+            const wingMissile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.15, 8), trimMat);
+            wingMissile.rotation.x = Math.PI / 2;
+            wingMissile.position.set(side * 2.55, -0.24, 0.2);
+            group.add(wingMissile);
+          }
+
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.25), trimMat);
+          tail.position.set(0, 0.12, -fuseLen * 0.44);
+          group.add(tail);
+
+          group.userData.afterburners = afterburners;
         }
 
-        // Detailed Strike Jet (F/A-18) or VTOL Gunship (AV-8B Harrier)
-        const isStrike = key === 'strike_jet';
-        const fuseLen = isStrike ? 8.8 : 7.2;
-        const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.74, fuseLen, 18), bodyMat);
-        fuse.rotation.x = Math.PI / 2;
-        fuse.castShadow = true;
-        group.add(fuse);
+        const isHeli = key === 'apache_heli' || key === 'lmg_heli' || key === 'pirate_gyro';
+        const isWide = key === 'awacs_patrol' || key === 'strategic_bomber';
+        attachNavigationLights(group, {
+          halfW: isWide ? 7.4 : (isHeli ? 1.8 : 4.2),
+          halfL: isWide ? 6.2 : (isHeli ? 3.2 : 4.4),
+          yPos: isHeli ? 0.25 : 0.15,
+          mastY: isHeli ? 1.85 : 1.35,
+          size: 0.28,
+          isAir: true
+        });
 
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.47, 2.25, 18), trimMat);
-        nose.rotation.x = Math.PI / 2;
-        nose.position.z = fuseLen * 0.5 + 0.98;
-        group.add(nose);
-
-        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 14), canopyMat);
-        canopy.scale.set(0.86, 0.66, 1.95);
-        canopy.position.set(0, 0.48, 0.85);
-        group.add(canopy);
-
-        const wingSpan = isStrike ? 9.0 : 6.8;
-        const wings = new THREE.Mesh(new THREE.BoxGeometry(wingSpan, 0.14, 2.35), bodyMat);
-        wings.rotation.y = isStrike ? 0.18 : 0.06;
-        wings.position.set(0, 0, -0.2);
-        wings.castShadow = true;
-        group.add(wings);
-
-        for (const side of [-1, 1]) {
-          const duct = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 1.85), darkMetalMat);
-          duct.position.set(side * 0.58, -0.18, 0.55);
-          group.add(duct);
-
-          const lerxStrake = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.1, 2.1), trimMat);
-          lerxStrake.rotation.y = side * 0.2;
-          lerxStrake.position.set(side * 0.72, 0.08, 0.85);
-          group.add(lerxStrake);
-
-          const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.75, 12), darkMetalMat);
-          exhaust.rotation.x = Math.PI / 2;
-          exhaust.position.set(side * (isStrike ? 0.34 : 0), 0, -fuseLen * 0.52);
-          group.add(exhaust);
-
-          afterburners.push(addAfterburnerPlume(group, side * (isStrike ? 0.34 : 0), 0, -fuseLen * 0.52 - 0.35, isStrike ? 0.95 : 0.85));
-
-          const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 1.45), trimMat);
-          vTail.rotation.z = side * -0.22;
-          vTail.position.set(side * 1.15, 0.65, -fuseLen * 0.42);
-          group.add(vTail);
-
-          const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.1), darkMetalMat);
-          pylon.position.set(side * 2.55, -0.1, 0.2);
-          group.add(pylon);
-
-          const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8), canopyMat);
-          gunBarrel.rotation.x = Math.PI / 2;
-          gunBarrel.position.set(side * 1.45, -0.22, 1.25);
-          group.add(gunBarrel);
-
-          const wingMissile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.15, 8), trimMat);
-          wingMissile.rotation.x = Math.PI / 2;
-          wingMissile.position.set(side * 2.55, -0.24, 0.2);
-          group.add(wingMissile);
-        }
-
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.25), trimMat);
-        tail.position.set(0, 0.12, -fuseLen * 0.44);
-        group.add(tail);
-
-        group.userData.afterburners = afterburners;
         return group;
       }
 
@@ -2576,6 +2749,7 @@
 
         unit.salvoCounter = (unit.salvoCounter || 0) + 1;
         const isAirToAirTarget = Boolean(unit.spec.airborne && target.spec && target.spec.airborne);
+        const dist = origin.distanceTo(target.mesh.position);
         const isAswDepthCharge = Boolean(unit.spec.hasAsw && target.key === 'attack_sub' && dist < 115);
         const isBomberSalvo = Boolean(unit.spec.airRole === 'bomber' && !target.spec.airborne);
         const launchMissile =
@@ -2585,7 +2759,6 @@
           (wType === 'mixed' && unit.salvoCounter % 2 === 0) ||
           (wType === 'air_mixed' && unit.salvoCounter % 2 === 0);
 
-        const dist = origin.distanceTo(target.mesh.position);
         const projSpeed = launchMissile
           ? (isAirToAirTarget ? 132 : (wType === 'torpedo' ? 68 : 94))
           : (wType === 'lmg' ? 148 : 132);
@@ -3208,6 +3381,19 @@
             if (rArr[i * 3 + 1] < 0) rArr[i * 3 + 1] = 140;
           }
           rainGeo.attributes.position.needsUpdate = true;
+        }
+
+        // Pulse navigation & anti-collision strobe lights
+        const strobePulse = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 6.5));
+        for (const s of state.ships) {
+          if (s && s.mesh && s.mesh.userData.navLights) {
+            s.mesh.userData.navLights.beacon.scale.setScalar(strobePulse);
+          }
+        }
+        for (const a of state.aircraft) {
+          if (a && a.mesh && a.mesh.userData.navLights) {
+            a.mesh.userData.navLights.beacon.scale.setScalar(strobePulse);
+          }
         }
 
         // Update surface ships & submarines
