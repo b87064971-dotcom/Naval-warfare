@@ -9,7 +9,7 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     html, body {
-      margin: 0;
+      margin: 0;c
       padding: 0;
       width: 100%;
       height: 100%;
@@ -75,6 +75,9 @@
     </div>
 
     <div class="glass-panel px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-pointer" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/40 text-xs font-medium transition cursor-pointer">
+        Mode: Deploy
+      </button>
       <button id="btn-battle" class="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition cursor-pointer">
         Fleet Battle
       </button>
@@ -129,7 +132,7 @@
     </div>
 
     <div class="text-[11px] text-slate-400 leading-relaxed border-t border-slate-700/60 pt-2">
-      Click ocean to deploy. Drag to orbit, scroll to zoom. Hull collisions sink ships on contact; FreeCam uses <span class="text-slate-200">WASD + QE</span>.
+      Toggle <span class="text-slate-200">Mode: Pointer</span> to orbit/inspect without deploying. Drag to orbit, scroll to zoom; FreeCam uses <span class="text-slate-200">WASD + QE</span>.
     </div>
   </aside>
 
@@ -144,98 +147,120 @@
         corvette: {
           name: 'Fast Missile Corvette',
           category: 'surface',
-          role: 'Anti-Ship Missiles + Bow Gun',
+          factions: ['allied', 'hostile'],
+          role: 'Anti-Ship Missiles + Bow Cannon',
           hp: 460,
           speed: 22.5,
           length: 28,
           beam: 4.9,
-          weaponType: 'missile_heavy',
-          fireInterval: 1.05,
-          range: 195,
-          damage: 30
+          weaponType: 'mixed',
+          fireInterval: 0.9,
+          range: 205,
+          damage: 28
         },
         destroyer: {
           name: 'Fleet Destroyer',
           category: 'surface',
-          role: 'Naval Guns + VLS Missiles',
+          factions: ['allied', 'hostile'],
+          role: 'Dual Naval Cannons + VLS Missiles',
           hp: 680,
           speed: 19.5,
           length: 38,
           beam: 5.8,
           weaponType: 'mixed',
-          fireInterval: 1.0,
-          range: 205,
+          fireInterval: 0.85,
+          range: 215,
           damage: 32
         },
         aegis_destroyer: {
           name: 'Aegis Missile Cruiser',
           category: 'surface',
-          role: 'Salvo Missiles + Twin Guns',
+          factions: ['allied', 'hostile'],
+          role: 'Guided Missiles + Twin Deck Cannons',
           hp: 820,
           speed: 18.0,
           length: 42,
           beam: 6.3,
-          weaponType: 'missile_heavy',
-          fireInterval: 0.95,
-          range: 220,
-          damage: 36
+          weaponType: 'mixed',
+          fireInterval: 0.85,
+          range: 225,
+          damage: 34
         },
         gm_battleship: {
           name: 'Guided-Missile Battleship',
           category: 'surface',
-          role: 'Heavy Missile Barrage + Cannons',
+          factions: ['allied', 'hostile'],
+          role: 'Heavy Cannons + Salvo Missiles',
           hp: 1200,
           speed: 14.0,
           length: 49,
           beam: 7.5,
-          weaponType: 'missile_heavy',
-          fireInterval: 1.15,
-          range: 235,
-          damage: 42
+          weaponType: 'mixed',
+          fireInterval: 0.95,
+          range: 240,
+          damage: 40
         },
         cg_cutter: {
           name: 'CG Heavy Patrol Cutter',
           category: 'surface',
-          role: 'Deck Gun + LMG Helicopter',
+          factions: ['coastguard'],
+          role: '76mm Deck Cannon + LMG Helicopter',
           hp: 520,
           speed: 20.5,
           length: 32,
           beam: 5.3,
           weaponType: 'cannon',
-          fireInterval: 0.95,
-          range: 170,
-          damage: 24,
+          fireInterval: 0.85,
+          range: 185,
+          damage: 26,
           hasHeliEscort: true
         },
-        pirate_raider: {
-          name: 'Pirate Missile Gunboat',
+        cg_response_boat: {
+          name: 'CG Fast Interceptor Boat',
           category: 'surface',
-          role: 'Deck Rockets + Fast Hull',
+          factions: ['coastguard'],
+          role: 'Twin Autocannons + High Speed',
+          hp: 340,
+          speed: 26.0,
+          length: 22,
+          beam: 4.2,
+          weaponType: 'cannon',
+          fireInterval: 0.65,
+          range: 165,
+          damage: 20
+        },
+        pirate_raider: {
+          name: 'Pirate Rocket Gunboat',
+          category: 'surface',
+          factions: ['pirate'],
+          role: 'Deck Rockets + Heavy Cannon',
           hp: 380,
           speed: 23.0,
           length: 26,
           beam: 4.6,
-          weaponType: 'missile_heavy',
-          fireInterval: 1.0,
-          range: 175,
+          weaponType: 'mixed',
+          fireInterval: 0.9,
+          range: 185,
           damage: 26
         },
         pirate_dhow: {
           name: 'Pirate Armed Brig',
           category: 'surface',
-          role: 'Twin Cannons + Raider Hull',
+          factions: ['pirate'],
+          role: 'Twin Deck Cannons + Raider Hull',
           hp: 430,
           speed: 18.5,
           length: 30,
           beam: 5.5,
           weaponType: 'cannon',
-          fireInterval: 1.05,
-          range: 155,
-          damage: 24
+          fireInterval: 0.9,
+          range: 170,
+          damage: 26
         },
         container_ship: {
           name: 'Ocean Freighter',
           category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
           role: 'Heavy Cargo Hull',
           hp: 950,
           speed: 12.5,
@@ -249,14 +274,15 @@
         heli_carrier: {
           name: 'Amphibious Assault Carrier',
           category: 'surface',
+          factions: ['allied', 'hostile'],
           role: 'Launches 10 VTOL Gunships',
           hp: 1100,
           speed: 15.0,
           length: 54,
           beam: 9.2,
           weaponType: 'mixed',
-          fireInterval: 1.2,
-          range: 190,
+          fireInterval: 1.05,
+          range: 195,
           damage: 28,
           squadronType: 'harrier',
           squadronCount: 10
@@ -264,13 +290,14 @@
         fleet_carrier: {
           name: 'Super Fleet Carrier',
           category: 'surface',
+          factions: ['allied', 'hostile'],
           role: 'Launches 20 Strike Jets',
           hp: 1450,
           speed: 15.5,
           length: 62,
           beam: 10.6,
-          weaponType: 'missile_heavy',
-          fireInterval: 1.15,
+          weaponType: 'mixed',
+          fireInterval: 1.0,
           range: 215,
           damage: 32,
           squadronType: 'strike_jet',
@@ -279,54 +306,72 @@
         attack_sub: {
           name: 'Nuclear Attack Submarine',
           category: 'subsurface',
+          factions: ['allied', 'hostile'],
           role: 'Torpedoes & Cruise Missiles',
           hp: 580,
           speed: 17.5,
           length: 34,
           beam: 4.4,
           weaponType: 'torpedo',
-          fireInterval: 1.3,
-          range: 185,
+          fireInterval: 1.25,
+          range: 190,
           damage: 44
         },
         harrier: {
           name: 'AV-8B VTOL Gunship',
           category: 'air',
-          role: 'Missiles + Cannon (Refuels on Carrier)',
+          factions: ['allied', 'hostile'],
+          role: '25mm Autocannon + Missiles',
           hp: 165,
           speed: 38,
           altitude: 26,
           airborne: true,
-          weaponType: 'missile_heavy',
-          fireInterval: 0.75,
-          range: 150,
-          damage: 22
+          weaponType: 'air_mixed',
+          fireInterval: 0.45,
+          range: 165,
+          damage: 18
         },
         strike_jet: {
           name: 'F/A-18 Strike Fighter',
           category: 'air',
-          role: 'Supersonic Missile Interceptor',
+          factions: ['allied', 'hostile'],
+          role: '20mm Vulcan Cannon + Missiles',
           hp: 190,
           speed: 48,
           altitude: 34,
           airborne: true,
-          weaponType: 'missile_heavy',
-          fireInterval: 0.65,
-          range: 175,
-          damage: 26
+          weaponType: 'air_mixed',
+          fireInterval: 0.4,
+          range: 180,
+          damage: 20
         },
         lmg_heli: {
           name: 'CG LMG Recon Helicopter',
           category: 'air',
-          role: 'Rapid LMG + Light Rockets',
+          factions: ['coastguard'],
+          role: 'Rapid LMG + Light Cannon',
           hp: 150,
           speed: 29,
           altitude: 18,
           airborne: true,
           weaponType: 'lmg',
-          fireInterval: 0.35,
-          range: 135,
-          damage: 11
+          fireInterval: 0.28,
+          range: 145,
+          damage: 12
+        },
+        pirate_gyro: {
+          name: 'Pirate Scrap Gun-Gyro',
+          category: 'air',
+          factions: ['pirate'],
+          role: 'Heavy Machine Gun + Rockets',
+          hp: 135,
+          speed: 31,
+          altitude: 20,
+          airborne: true,
+          weaponType: 'air_mixed',
+          fireInterval: 0.48,
+          range: 145,
+          damage: 15
         }
       };
 
@@ -376,6 +421,7 @@
         category: 'surface',
         weather: 'clear',
         selectedUnitKey: 'aegis_destroyer',
+        pointerMode: false,
         soundEnabled: true,
         freeCam: false,
         hudHidden: false,
@@ -867,12 +913,14 @@
           const fwdTurret = createNavalTurret(tScale, superMat, darkMetalMat, trimMat);
           fwdTurret.position.set(0, hullH + 0.25, len * 0.28);
           group.add(fwdTurret);
+          group.userData.fwdTurret = fwdTurret;
 
           if (['destroyer', 'aegis_destroyer', 'gm_battleship'].includes(key)) {
             const aftTurret = createNavalTurret(tScale * 0.9, superMat, darkMetalMat, trimMat);
             aftTurret.rotation.y = Math.PI;
             aftTurret.position.set(0, hullH + 0.25, -len * 0.28);
             group.add(aftTurret);
+            group.userData.aftTurret = aftTurret;
           }
         }
 
@@ -886,7 +934,7 @@
         const trimMat = new THREE.MeshStandardMaterial({ color: pal.trim, roughness: 0.28, metalness: 0.55 });
         const canopyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.85 });
 
-        if (key === 'lmg_heli') {
+        if (key === 'lmg_heli' || key === 'pirate_gyro') {
           const pod = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 16), bodyMat);
           pod.scale.set(0.92, 0.98, 1.75);
           pod.castShadow = true;
@@ -958,6 +1006,19 @@
         const tail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.25), trimMat);
         tail.position.set(0, 0.12, -fuseLen * 0.44);
         group.add(tail);
+
+        // Under-wing twin autocannon barrels & missile rails
+        for (const side of [-1, 1]) {
+          const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8), canopyMat);
+          gunBarrel.rotation.x = Math.PI / 2;
+          gunBarrel.position.set(side * 1.45, -0.22, 1.25);
+          group.add(gunBarrel);
+
+          const wingMissile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.1, 8), trimMat);
+          wingMissile.rotation.x = Math.PI / 2;
+          wingMissile.position.set(side * 2.55, -0.22, 0.2);
+          group.add(wingMissile);
+        }
 
         return group;
       }
@@ -1118,33 +1179,180 @@
         }
       }
 
+      function createMissileMesh(isTorpedo) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: isTorpedo ? 0x38bdf8 : 0xf8fafc,
+          roughness: 0.3,
+          metalness: 0.5
+        });
+        const tipMat = new THREE.MeshBasicMaterial({
+          color: isTorpedo ? 0x22d3ee : 0xf97316
+        });
+
+        // Oriented along +Y so quaternion alignment to travel direction points nose forward
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.2, 10), bodyMat);
+        group.add(body);
+
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 10), tipMat);
+        nose.position.y = 1.45;
+        group.add(nose);
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24, 1.1, 8),
+          new THREE.MeshBasicMaterial({ color: isTorpedo ? 0x67e8f9 : 0xfef08a })
+        );
+        flame.rotation.x = Math.PI;
+        flame.position.y = -1.6;
+        group.add(flame);
+
+        return group;
+      }
+
+      function createShellMesh(isLmg) {
+        const radius = isLmg ? 0.14 : 0.28;
+        const length = isLmg ? 1.1 : 2.1;
+        const geo = new THREE.CylinderGeometry(radius, radius, length, 8);
+        const mat = new THREE.MeshBasicMaterial({
+          color: isLmg ? 0xfef08a : 0xfbbf24
+        });
+        return new THREE.Mesh(geo, mat);
+      }
+
+      function fireWeapon(unit, target) {
+        if (!unit || unit.isDestroyed || unit.hp <= 0 || !target || target.isDestroyed || target.hp <= 0) return;
+
+        const origin = unit.mesh.position.clone();
+        origin.y += unit.spec.airborne ? -0.4 : 2.6;
+
+        // Rotate visible naval turrets toward the target when firing
+        if (!unit.spec.airborne) {
+          const yawToTarget = Math.atan2(
+            target.mesh.position.x - unit.mesh.position.x,
+            target.mesh.position.z - unit.mesh.position.z
+          );
+          if (unit.mesh.userData.fwdTurret) {
+            unit.mesh.userData.fwdTurret.rotation.y = yawToTarget - unit.mesh.rotation.y;
+          }
+          if (unit.mesh.userData.aftTurret) {
+            unit.mesh.userData.aftTurret.rotation.y = yawToTarget - unit.mesh.rotation.y + Math.PI;
+          }
+        }
+
+        const wType = unit.spec.weaponType;
+        if (!wType || wType === 'none') return;
+
+        // Alternate between cannon shells and missiles on mixed-weapon ships
+        unit.salvoCounter = (unit.salvoCounter || 0) + 1;
+        const launchMissile =
+          wType === 'torpedo' ||
+          (wType === 'mixed' && unit.salvoCounter % 2 === 0) ||
+          (wType === 'air_mixed' && unit.salvoCounter % 3 === 0);
+
+        const aimPoint = target.mesh.position.clone();
+        aimPoint.y += target.spec.airborne ? 0 : 1.2;
+        if (!launchMissile && !target.spec.airborne) {
+          aimPoint.x += (Math.random() - 0.5) * 3.5;
+          aimPoint.z += (Math.random() - 0.5) * 3.5;
+        }
+
+        const dir = aimPoint.sub(origin).normalize();
+
+        if (launchMissile) {
+          const isTorpedo = wType === 'torpedo';
+          const speed = isTorpedo ? 58 : 88;
+          const mesh = createMissileMesh(isTorpedo);
+          mesh.position.copy(origin);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          scene.add(mesh);
+
+          state.projectiles.push({
+            faction: unit.faction,
+            target,
+            mesh,
+            vel: dir.clone().multiplyScalar(speed),
+            speed,
+            damage: unit.spec.damage * (isTorpedo ? 1.2 : 1.15),
+            life: 3.4,
+            isMissile: true,
+            isTorpedo
+          });
+          playSound('missile');
+        } else {
+          const isLmg = wType === 'lmg';
+          const speed = isLmg ? 145 : 125;
+          const mesh = createShellMesh(isLmg);
+          mesh.position.copy(origin);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          scene.add(mesh);
+
+          // Brief muzzle flash particle
+          const flash = new THREE.Mesh(
+            new THREE.SphereGeometry(isLmg ? 0.45 : 0.95, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 })
+          );
+          flash.position.copy(origin).addScaledVector(dir, 1.5);
+          scene.add(flash);
+          state.particles.push({
+            mesh: flash,
+            vel: new THREE.Vector3(0, 0, 0),
+            life: 0.09,
+            maxLife: 0.09,
+            isWake: false
+          });
+
+          state.projectiles.push({
+            faction: unit.faction,
+            target,
+            mesh,
+            vel: dir.clone().multiplyScalar(speed),
+            speed,
+            damage: unit.spec.damage,
+            life: 2.2,
+            isMissile: false,
+            isTorpedo: false
+          });
+          playSound(isLmg ? 'lmg' : 'cannon');
+        }
+      }
+
       function destroyUnit(unit) {
         if (!unit || unit.isDestroyed) return;
         unit.isDestroyed = true;
         unit.hp = 0;
 
-        createExplosion(unit.mesh.position, unit.spec.airborne ? 0.85 : Math.min(2.2, unit.spec.length / 24));
-
-        if (unit.spec.airborne) {
-          state.aircraft = state.aircraft.filter(item => item.id !== unit.id);
-        } else {
-          state.ships = state.ships.filter(item => item.id !== unit.id);
-        }
-
-        if (!state.sinkingUnits.some(su => su.mesh === unit.mesh)) {
-          unit.mesh.rotation.order = 'YXZ';
+        if (unit.spec && unit.spec.airborne) {
+          const idx = state.aircraft.indexOf(unit);
+          if (idx !== -1) state.aircraft.splice(idx, 1);
+          createExplosion(unit.mesh.position, 0.65);
           state.sinkingUnits.push({
             mesh: unit.mesh,
-            airborne: Boolean(unit.spec.airborne),
-            heading: unit.heading || 0,
-            speed: unit.spec.airborne ? Math.max(18, (unit.speed || 30) * 0.75) : (unit.speed || 10) * 0.45,
-            rollRate: (Math.random() < 0.5 ? -1 : 1) * (unit.spec.airborne ? 4.8 : 0.42),
-            pitchRate: unit.spec.airborne ? 0.85 : (Math.random() < 0.5 ? -1 : 1) * 0.25,
-            sinkRate: unit.spec.airborne ? 28 : 3.4,
+            airborne: true,
+            heading: unit.heading,
+            speed: unit.speed * 0.65,
+            sinkRate: 9.0,
+            rollRate: (Math.random() > 0.5 ? 1 : -1) * 4.5,
+            pitchRate: 2.2,
             smokeTimer: 0,
-            life: unit.spec.airborne ? 2.2 : 3.6
+            life: 3.2
+          });
+        } else {
+          const idx = state.ships.indexOf(unit);
+          if (idx !== -1) state.ships.splice(idx, 1);
+          createExplosion(unit.mesh.position, 1.15);
+          state.sinkingUnits.push({
+            mesh: unit.mesh,
+            airborne: false,
+            heading: unit.heading,
+            speed: unit.speed * 0.25,
+            sinkRate: 2.4,
+            rollRate: (Math.random() > 0.5 ? 1 : -1) * 0.22,
+            pitchRate: 0.14,
+            smokeTimer: 0,
+            life: 4.5
           });
         }
+
         updateHUDCounters();
       }
 
@@ -1156,68 +1364,67 @@
         }
       }
 
-      function fireWeapon(unit, target) {
-        if (!unit || !target || unit.spec.weaponType === 'none') return;
-
-        const origin = unit.mesh.position.clone();
-        origin.y += unit.spec.airborne ? -0.5 : 3.1;
-
-        const aimPos = target.mesh.position.clone();
-        aimPos.y += target.spec.airborne ? 0 : 1.2;
-
-        const dir = aimPos.sub(origin).normalize();
-
-        const isMissile =
-          unit.spec.weaponType === 'missile_heavy' ||
-          unit.spec.weaponType === 'torpedo' ||
-          (unit.spec.weaponType === 'mixed' && Math.random() < 0.72);
-
-        const speed = isMissile ? 74 : unit.spec.weaponType === 'lmg' ? 105 : 92;
-        const factionColors = {
-          allied: 0x38bdf8,
-          hostile: 0xf43f5e,
-          coastguard: 0xfbbf24,
-          pirate: 0xc084fc
-        };
-        const color = isMissile ? (factionColors[unit.faction] || 0x38bdf8) : 0xfde047;
-
-        const geo = isMissile
-          ? new THREE.ConeGeometry(0.55, 4.4, 12)
-          : new THREE.SphereGeometry(unit.spec.weaponType === 'lmg' ? 0.22 : 0.38, 8, 8);
-        const mat = new THREE.MeshBasicMaterial({ color });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(origin);
-
-        if (isMissile) {
-          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-          const flame = new THREE.Mesh(
-            new THREE.ConeGeometry(0.38, 1.8, 8),
-            new THREE.MeshBasicMaterial({ color: 0xfb923c })
-          );
-          flame.position.set(0, -2.8, 0);
-          flame.rotation.x = Math.PI;
-          mesh.add(flame);
-        }
-
-        scene.add(mesh);
-        playSound(isMissile ? 'missile' : unit.spec.weaponType === 'lmg' ? 'lmg' : 'cannon');
-
-        state.projectiles.push({
-          mesh,
-          vel: dir.multiplyScalar(speed),
-          speed,
-          target: isMissile ? target : null,
-          faction: unit.faction,
-          damage: unit.spec.damage * (isMissile ? 1.4 : 1.0),
-          isMissile,
-          isTorpedo: unit.spec.weaponType === 'torpedo',
-          life: isMissile ? 4.8 : 3.2
-        });
+      // =========================================================================
+      // 6. HUD HELPERS, WEATHER, BATTLE SETUP & UNIT LIST
+      // =========================================================================
+      function setStatus(text) {
+        const banner = document.getElementById('status-banner');
+        if (banner) banner.textContent = text;
       }
 
-      // =========================================================================
-      // 6. PRESET SCENARIOS & HUD HELPERS
-      // =========================================================================
+      function updateHUDCounters() {
+        const counts = { allied: 0, hostile: 0, coastguard: 0, pirate: 0 };
+        for (const s of state.ships) {
+          if (s && !s.isDestroyed && s.hp > 0 && counts[s.faction] !== undefined) {
+            counts[s.faction]++;
+          }
+        }
+        for (const a of state.aircraft) {
+          if (a && !a.isDestroyed && a.hp > 0 && counts[a.faction] !== undefined) {
+            counts[a.faction]++;
+          }
+        }
+        document.getElementById('count-allied').textContent = counts.allied;
+        document.getElementById('count-hostile').textContent = counts.hostile;
+        document.getElementById('count-coastguard').textContent = counts.coastguard;
+        document.getElementById('count-pirate').textContent = counts.pirate;
+      }
+
+      function setWeather(mode) {
+        state.weather = mode;
+        if (mode === 'clear') {
+          scene.background = new THREE.Color(0x091e36);
+          fog.color.setHex(0x0b2545);
+          fog.density = 0.0014;
+          sunLight.intensity = 1.55;
+          hemiLight.intensity = 0.9;
+          oceanMat.color.setHex(0x06385c);
+          oceanMat.normalScale.set(0.55, 0.55);
+          rainPoints.visible = false;
+          setStatus('Weather: Clear skies & moderate swell');
+        } else if (mode === 'fog') {
+          scene.background = new THREE.Color(0x334155);
+          fog.color.setHex(0x475569);
+          fog.density = 0.0042;
+          sunLight.intensity = 0.75;
+          hemiLight.intensity = 0.7;
+          oceanMat.color.setHex(0x1e3a4c);
+          oceanMat.normalScale.set(0.4, 0.4);
+          rainPoints.visible = false;
+          setStatus('Weather: Dense sea mist — limited visibility');
+        } else if (mode === 'storm') {
+          scene.background = new THREE.Color(0x050d1a);
+          fog.color.setHex(0x091526);
+          fog.density = 0.0028;
+          sunLight.intensity = 0.65;
+          hemiLight.intensity = 0.55;
+          oceanMat.color.setHex(0x042238);
+          oceanMat.normalScale.set(0.95, 0.95);
+          rainPoints.visible = true;
+          setStatus('Weather: Heavy storm & squall');
+        }
+      }
+
       function clearSea() {
         for (const s of state.ships) scene.remove(s.mesh);
         for (const a of state.aircraft) scene.remove(a.mesh);
@@ -1236,55 +1443,45 @@
       function setupFleetBattle() {
         clearSea();
 
-        // Allied Strike Group (West)
-        spawnUnit('fleet_carrier', 'allied', new THREE.Vector3(-120, 0, -25), Math.PI / 2);
-        spawnUnit('aegis_destroyer', 'allied', new THREE.Vector3(-95, 0, 28), Math.PI / 2);
-        spawnUnit('corvette', 'allied', new THREE.Vector3(-85, 0, -68), Math.PI / 2);
-        spawnUnit('attack_sub', 'allied', new THREE.Vector3(-75, 0, 0), Math.PI / 2);
+        // Allied Strike Group
+        spawnUnit('fleet_carrier', 'allied', new THREE.Vector3(-125, 0, -95), Math.PI * 0.25);
+        spawnUnit('aegis_destroyer', 'allied', new THREE.Vector3(-85, 0, -65), Math.PI * 0.25);
+        spawnUnit('corvette', 'allied', new THREE.Vector3(-155, 0, -55), Math.PI * 0.25);
+        spawnUnit('attack_sub', 'allied', new THREE.Vector3(-105, 0, -125), Math.PI * 0.25);
 
-        // Hostile Armada (East)
-        spawnUnit('gm_battleship', 'hostile', new THREE.Vector3(120, 0, 18), -Math.PI / 2);
-        spawnUnit('heli_carrier', 'hostile', new THREE.Vector3(130, 0, -45), -Math.PI / 2);
-        spawnUnit('destroyer', 'hostile', new THREE.Vector3(95, 0, 62), -Math.PI / 2);
-        spawnUnit('attack_sub', 'hostile', new THREE.Vector3(82, 0, -15), -Math.PI / 2);
+        // Hostile Task Force
+        spawnUnit('heli_carrier', 'hostile', new THREE.Vector3(125, 0, 95), -Math.PI * 0.75);
+        spawnUnit('gm_battleship', 'hostile', new THREE.Vector3(85, 0, 65), -Math.PI * 0.75);
+        spawnUnit('destroyer', 'hostile', new THREE.Vector3(155, 0, 55), -Math.PI * 0.75);
+        spawnUnit('attack_sub', 'hostile', new THREE.Vector3(105, 0, 125), -Math.PI * 0.75);
 
-        // Coast Guard Patrol (North)
-        spawnUnit('cg_cutter', 'coastguard', new THREE.Vector3(-25, 0, -125), 0);
-        spawnUnit('cg_cutter', 'coastguard', new THREE.Vector3(28, 0, -120), 0);
+        // Coast Guard Patrol
+        spawnUnit('cg_cutter', 'coastguard', new THREE.Vector3(-115, 0, 105), -Math.PI * 0.25);
+        spawnUnit('cg_response_boat', 'coastguard', new THREE.Vector3(-80, 0, 130), -Math.PI * 0.25);
 
-        // Pirate Raider Pack (South)
-        spawnUnit('pirate_raider', 'pirate', new THREE.Vector3(-22, 0, 120), Math.PI);
-        spawnUnit('pirate_dhow', 'pirate', new THREE.Vector3(24, 0, 125), Math.PI);
-        spawnUnit('pirate_raider', 'pirate', new THREE.Vector3(55, 0, 110), Math.PI);
+        // Pirate Raiders
+        spawnUnit('pirate_raider', 'pirate', new THREE.Vector3(120, 0, -105), Math.PI * 0.75);
+        spawnUnit('pirate_dhow', 'pirate', new THREE.Vector3(85, 0, -130), Math.PI * 0.75);
 
-        setStatus('Four-way fleet engagement active!');
-      }
-
-      function setStatus(msg) {
-        const el = document.getElementById('status-banner');
-        if (el) el.textContent = msg;
-      }
-
-      function updateHUDCounters() {
-        const counts = { allied: 0, hostile: 0, coastguard: 0, pirate: 0 };
-        for (const s of state.ships) {
-          if (counts[s.faction] !== undefined) counts[s.faction]++;
-        }
-        for (const a of state.aircraft) {
-          if (counts[a.faction] !== undefined) counts[a.faction]++;
-        }
-        document.getElementById('count-allied').textContent = counts.allied;
-        document.getElementById('count-hostile').textContent = counts.hostile;
-        document.getElementById('count-coastguard').textContent = counts.coastguard;
-        document.getElementById('count-pirate').textContent = counts.pirate;
+        setStatus('Four-way Fleet Battle engaged!');
       }
 
       function renderUnitButtons() {
         const list = document.getElementById('unit-list');
         list.innerHTML = '';
-        const entries = Object.entries(UNIT_SPECS).filter(([, spec]) => spec.category === state.category);
-        if (!entries.some(([k]) => k === state.selectedUnitKey) && entries.length > 0) {
-          state.selectedUnitKey = entries[0][0];
+        const entries = Object.entries(UNIT_SPECS).filter(([, spec]) => {
+          const catMatch = spec.category === state.category;
+          const factionMatch = !spec.factions || spec.factions.includes(state.faction);
+          return catMatch && factionMatch;
+        });
+
+        if (!entries.some(([k]) => k === state.selectedUnitKey)) {
+          state.selectedUnitKey = entries.length > 0 ? entries[0][0] : null;
+        }
+
+        if (entries.length === 0) {
+          list.innerHTML = `<div class="text-xs text-slate-400 px-3 py-2.5 rounded-lg bg-slate-900/60 border border-slate-800">No ${state.category} units available for ${state.faction.toUpperCase()}.</div>`;
+          return;
         }
 
         for (const [key, spec] of entries) {
@@ -1305,32 +1502,9 @@
           btn.addEventListener('click', () => {
             state.selectedUnitKey = key;
             renderUnitButtons();
-            setStatus(`Selected ${spec.name} — Click ocean to deploy`);
+            setStatus(state.pointerMode ? `Selected ${spec.name} (Pointer Mode active)` : `Selected ${spec.name} — Click ocean to deploy`);
           });
           list.appendChild(btn);
-        }
-      }
-
-      function setWeather(mode) {
-        state.weather = mode;
-        if (mode === 'clear') {
-          scene.background.setHex(0x091e36);
-          fog.color.setHex(0x0b2545);
-          fog.density = 0.0014;
-          sunLight.intensity = 1.55;
-          rainPoints.visible = false;
-        } else if (mode === 'fog') {
-          scene.background.setHex(0x1e293b);
-          fog.color.setHex(0x334155);
-          fog.density = 0.0042;
-          sunLight.intensity = 0.9;
-          rainPoints.visible = false;
-        } else {
-          scene.background.setHex(0x050b14);
-          fog.color.setHex(0x0f172a);
-          fog.density = 0.0034;
-          sunLight.intensity = 0.65;
-          rainPoints.visible = true;
         }
       }
 
@@ -1362,6 +1536,7 @@
       let lastDeployTimestamp = 0;
 
       function deployAtClientXY(clientX, clientY) {
+        if (state.pointerMode || !state.selectedUnitKey) return;
         const now = performance.now();
         if (now - lastDeployTimestamp < 220) return;
         lastDeployTimestamp = now;
@@ -1374,10 +1549,11 @@
         const hit = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(oceanPlane, hit)) {
           if (Math.abs(hit.x) < 750 && Math.abs(hit.z) < 750) {
+            const spec = UNIT_SPECS[state.selectedUnitKey];
+            if (!spec || (spec.factions && !spec.factions.includes(state.faction))) return;
             const heading = Math.atan2(-hit.x, -hit.z);
             spawnUnit(state.selectedUnitKey, state.faction, hit, heading);
-            const spec = UNIT_SPECS[state.selectedUnitKey];
-            setStatus(`Deployed ${state.faction.toUpperCase()} ${spec ? spec.name : ''}`);
+            setStatus(`Deployed ${state.faction.toUpperCase()} ${spec.name}`);
           }
         }
       }
@@ -1437,6 +1613,7 @@
             pirate: 'bg-purple-500 text-slate-950'
           };
           btn.className = `faction-btn px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${activeColors[state.faction]}`;
+          renderUnitButtons();
         });
       });
 
@@ -1459,6 +1636,19 @@
           btn.className = 'weather-btn px-2 py-1.5 rounded-lg font-semibold bg-sky-500 text-slate-950 cursor-pointer';
           setWeather(btn.dataset.weather);
         });
+      });
+
+      document.getElementById('btn-pointer').addEventListener('click', e => {
+        state.pointerMode = !state.pointerMode;
+        if (state.pointerMode) {
+          e.target.textContent = 'Mode: Pointer';
+          e.target.className = 'px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition cursor-pointer';
+          setStatus('Pointer Mode — Clicking ocean will not spawn units');
+        } else {
+          e.target.textContent = 'Mode: Deploy';
+          e.target.className = 'px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/40 text-xs font-medium transition cursor-pointer';
+          setStatus('Deploy Mode — Click ocean to place selected unit');
+        }
       });
 
       document.getElementById('btn-battle').addEventListener('click', setupFleetBattle);
