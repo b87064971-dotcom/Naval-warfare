@@ -36,6 +36,14 @@
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 0.75rem;
     }
+    #loading-screen {
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #loading-screen.hidden-screen {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -47,6 +55,43 @@
   </style>
 </head>
 <body class="text-slate-100">
+  <!-- Loading Screen with Tactical Tips -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="glass-panel max-w-lg w-full p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-3 h-3 rounded-full bg-sky-400 animate-ping"></div>
+          <div>
+            <div class="text-xs font-bold tracking-widest uppercase text-sky-400">AEGIS OCEAN COMMAND</div>
+            <h1 class="text-lg font-bold text-slate-100">Initializing Naval Warfare Sandbox</h1>
+          </div>
+        </div>
+        <span id="load-percent" class="text-xs font-semibold text-sky-300">0%</span>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700/80">
+        <div id="load-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+      </div>
+
+      <div class="rounded-xl bg-slate-900/85 border border-slate-700/70 p-4 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+          <span>Tactical Tip</span>
+          <span id="tip-counter" class="text-slate-400">1 / 6</span>
+        </div>
+        <p id="loading-tip-text" class="text-xs text-slate-200 leading-relaxed min-h-[2.5rem]">
+          The ocean begins empty so you can stage custom formations or trigger a full four-way Fleet Battle anytime.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <span id="load-status-label" class="text-[11px] text-slate-400">Generating ocean shaders &amp; fleet hulls...</span>
+        <button id="btn-enter-sim" disabled class="px-4 py-2 rounded-lg bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold text-xs transition cursor-pointer">
+          Enter Sandbox
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="canvas-wrap"></div>
 
   <!-- Top Compact Header & Counters -->
@@ -107,7 +152,7 @@
         <button data-faction="allied" class="faction-btn px-2.5 py-1.5 rounded-lg font-semibold bg-sky-500 text-slate-950 cursor-pointer">Allied</button>
         <button data-faction="hostile" class="faction-btn px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800/80 text-rose-300 border border-slate-700 cursor-pointer">Hostile</button>
         <button data-faction="coastguard" class="faction-btn px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800/80 text-amber-300 border border-slate-700 cursor-pointer">Coast Guard</button>
-        <button data-faction="pirate" class="faction-btn px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800/80 text-purple-300 border border-slate-700 cursor-pointer">Pirates</button>
+        <button data-faction="pirate" class="faction-btn px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800/80 text-purple-300 border border-purple-400/30 cursor-pointer">Pirates</button>
       </div>
     </div>
 
@@ -121,7 +166,7 @@
     </div>
 
     <div>
-      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Weather & Sea</div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Weather &amp; Sea</div>
       <div class="grid grid-cols-3 gap-1.5 text-xs">
         <button data-weather="clear" class="weather-btn px-2 py-1.5 rounded-lg font-semibold bg-sky-500 text-slate-950 cursor-pointer">Clear</button>
         <button data-weather="fog" class="weather-btn px-2 py-1.5 rounded-lg font-semibold bg-slate-800/80 text-slate-200 border border-slate-700 cursor-pointer">Mist</button>
@@ -175,6 +220,34 @@
           range: 215,
           damage: 32
         },
+        stealth_destroyer: {
+          name: 'Stealth Guided Destroyer',
+          category: 'surface',
+          factions: ['allied', 'hostile'],
+          role: 'Low-Observable Hull + Long-Range VLS',
+          hp: 740,
+          speed: 21.5,
+          length: 40,
+          beam: 6.0,
+          weaponType: 'mixed',
+          fireInterval: 0.8,
+          range: 225,
+          damage: 35
+        },
+        heavy_destroyer: {
+          name: 'Heavy ASW/AAW Destroyer',
+          category: 'surface',
+          factions: ['allied', 'hostile'],
+          role: 'Heavy Twin Turrets + Salvage & Strike',
+          hp: 860,
+          speed: 18.8,
+          length: 43,
+          beam: 6.4,
+          weaponType: 'mixed',
+          fireInterval: 0.82,
+          range: 220,
+          damage: 37
+        },
         aegis_destroyer: {
           name: 'Aegis Missile Cruiser',
           category: 'surface',
@@ -201,13 +274,142 @@
           weaponType: 'mixed',
           fireInterval: 0.95,
           range: 240,
-          damage: 40
+          damage: 40,
+          maxAmmo: 48,
+          reloadTime: 3.4
+        },
+        gm_frigate: {
+          name: 'Guided-Missile Frigate',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'ASW Sonar + VLS Missiles + Bow Gun',
+          hp: 560,
+          speed: 22.0,
+          length: 35,
+          beam: 5.4,
+          weaponType: 'mixed',
+          fireInterval: 0.88,
+          range: 210,
+          damage: 29,
+          maxAmmo: 28,
+          reloadTime: 2.6,
+          hasSonar: true,
+          hasAsw: true
+        },
+        littoral_combat_ship: {
+          name: 'Littoral Combat Ship (LCS)',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'High-Speed Trimaran + ASW/Mine & UCAV',
+          hp: 490,
+          speed: 26.5,
+          length: 33,
+          beam: 6.2,
+          weaponType: 'mixed',
+          fireInterval: 0.78,
+          range: 195,
+          damage: 24,
+          maxAmmo: 24,
+          reloadTime: 2.2,
+          hasSonar: true,
+          hasAsw: true,
+          minesweeper: true,
+          droneLauncher: true
+        },
+        minesweeper_vessel: {
+          name: 'Minehunter / Minesweeper',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Mine Sweeping + Sea Mine Laying + Sonar',
+          hp: 440,
+          speed: 17.5,
+          length: 30,
+          beam: 5.5,
+          weaponType: 'cannon',
+          fireInterval: 1.15,
+          range: 165,
+          damage: 16,
+          maxAmmo: 20,
+          reloadTime: 2.5,
+          minesweeper: true,
+          minelayer: true,
+          hasSonar: true
+        },
+        coastal_fortress: {
+          name: 'Coastal Battery / Island Fortress',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard', 'pirate'],
+          role: 'Stationary Shoal Citadel + Heavy Guns & SAMs',
+          hp: 1850,
+          speed: 0.0,
+          length: 26,
+          beam: 26,
+          weaponType: 'mixed',
+          fireInterval: 0.85,
+          range: 255,
+          damage: 42,
+          maxAmmo: 60,
+          reloadTime: 3.0,
+          stationary: true,
+          hasSonar: true
+        },
+        fleet_oiler: {
+          name: 'Fleet Oiler & Repair Ship',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Active Hull Repair + Fuel Replenishment',
+          hp: 920,
+          speed: 16.0,
+          length: 44,
+          beam: 7.0,
+          weaponType: 'none',
+          fireInterval: 99,
+          range: 0,
+          damage: 0,
+          supportRadius: 135,
+          repairRate: 28,
+          fuelRate: 26,
+          ammoRate: 14
+        },
+        fleet_oiler: {
+          name: 'Fleet Oiler & Repair Ship',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Active Hull Repair + Fuel Replenishment',
+          hp: 920,
+          speed: 16.0,
+          length: 44,
+          beam: 7.0,
+          weaponType: 'none',
+          fireInterval: 99,
+          range: 0,
+          damage: 0,
+          supportRadius: 125,
+          repairRate: 26,
+          fuelRate: 24
+        },
+        combat_repair_ship: {
+          name: 'Armored Repair & Oiler Vessel',
+          category: 'surface',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Heavy Repair Crane + Rapid Oiling + CIWS',
+          hp: 1050,
+          speed: 17.5,
+          length: 46,
+          beam: 7.4,
+          weaponType: 'cannon',
+          fireInterval: 1.15,
+          range: 175,
+          damage: 14,
+          supportRadius: 145,
+          repairRate: 34,
+          fuelRate: 30
         },
         cg_cutter: {
           name: 'CG Heavy Patrol Cutter',
           category: 'surface',
           factions: ['coastguard'],
-          role: 'Light Patrol Gun + LMG Helicopter',
+          role: 'Light Patrol Gun + Sonar + LMG Heli',
           hp: 310,
           speed: 17.5,
           length: 32,
@@ -216,7 +418,44 @@
           fireInterval: 1.45,
           range: 165,
           damage: 9,
+          maxAmmo: 24,
+          reloadTime: 2.2,
+          hasSonar: true,
+          hasAsw: true,
           hasHeliEscort: true
+        },
+        cg_response_boat: {
+          name: 'CG Fast Interceptor Boat',
+          category: 'surface',
+          factions: ['coastguard'],
+          role: 'Twin Autocannons + High Speed',
+          hp: 260,
+          speed: 23.0,
+          length: 22,
+          beam: 4.2,
+          weaponType: 'cannon',
+          fireInterval: 0.95,
+          range: 155,
+          damage: 11,
+          maxAmmo: 22,
+          reloadTime: 2.0
+        },
+        pirate_raider: {
+          name: 'Pirate Rocket Gunboat',
+          category: 'surface',
+          factions: ['pirate'],
+          role: 'Deck Rockets + Heavy Cannon + Mines',
+          hp: 380,
+          speed: 23.0,
+          length: 26,
+          beam: 4.6,
+          weaponType: 'mixed',
+          fireInterval: 0.9,
+          range: 185,
+          damage: 26,
+          maxAmmo: 18,
+          reloadTime: 2.6,
+          minelayer: true
         },
         cg_response_boat: {
           name: 'CG Fast Interceptor Boat',
@@ -322,19 +561,109 @@
           squadronType: 'su_flanker',
           squadronCount: 16
         },
+        j50_carrier: {
+          name: 'J-50 Stealth Carrier',
+          category: 'surface',
+          factions: ['allied', 'hostile'],
+          role: 'Patriot SAM + 16 J-50 Stealth Fighters',
+          hp: 1520,
+          speed: 16.5,
+          length: 63,
+          beam: 10.8,
+          weaponType: 'mixed',
+          fireInterval: 0.95,
+          range: 225,
+          damage: 34,
+          squadronType: 'j50_fighter',
+          squadronCount: 16
+        },
+        su57_carrier: {
+          name: 'Su-57 Heavy Carrier',
+          category: 'surface',
+          factions: ['hostile', 'allied'],
+          role: 'Patriot SAM + 16 Su-57 Stealth Fighters',
+          hp: 1580,
+          speed: 16.0,
+          length: 65,
+          beam: 11.2,
+          weaponType: 'mixed',
+          fireInterval: 0.92,
+          range: 230,
+          damage: 36,
+          squadronType: 'su57_fighter',
+          squadronCount: 16
+        },
         attack_sub: {
           name: 'Nuclear Attack Submarine',
           category: 'subsurface',
           factions: ['allied', 'hostile'],
-          role: 'Torpedoes & Cruise Missiles',
+          role: 'Sonar + ASW/Anti-Ship Torpedoes',
           hp: 580,
           speed: 17.5,
           length: 34,
           beam: 4.4,
           weaponType: 'torpedo',
           fireInterval: 1.25,
+          range: 195,
+          damage: 44,
+          maxAmmo: 16,
+          reloadTime: 3.4,
+          hasSonar: true
+        },
+        awacs_patrol: {
+          name: 'AWACS / Maritime Patrol Plane',
+          category: 'air',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Long-Range Radar Recon + Sonar Buoy Spotter',
+          hp: 220,
+          speed: 44,
+          altitude: 42,
+          airborne: true,
+          airRole: 'awacs',
+          weaponType: 'none',
+          fireInterval: 99,
+          range: 0,
+          damage: 0,
+          maxAmmo: 0,
+          reloadTime: 1.0,
+          turnRate: 1.85,
+          awacsRange: 620
+        },
+        strategic_bomber: {
+          name: 'Strategic Anti-Ship Bomber',
+          category: 'air',
+          factions: ['allied', 'hostile'],
+          role: 'Heavy Anti-Ship Salvos vs Capitals + Flares',
+          hp: 320,
+          speed: 47,
+          altitude: 35,
+          airborne: true,
+          airRole: 'bomber',
+          weaponType: 'air_mixed',
+          fireInterval: 0.65,
+          range: 235,
+          damage: 46,
+          maxAmmo: 12,
+          reloadTime: 4.2,
+          turnRate: 1.95
+        },
+        ucav_drone: {
+          name: 'Naval UCAV Recon/Strike Drone',
+          category: 'air',
+          factions: ['allied', 'hostile', 'coastguard'],
+          role: 'Uncrewed Strike & Recon Drone + Flares',
+          hp: 110,
+          speed: 48,
+          altitude: 28,
+          airborne: true,
+          airRole: 'drone',
+          weaponType: 'air_mixed',
+          fireInterval: 0.44,
           range: 190,
-          damage: 44
+          damage: 20,
+          maxAmmo: 10,
+          reloadTime: 2.8,
+          turnRate: 3.4
         },
         harrier: {
           name: 'AV-8B VTOL Gunship',
@@ -367,6 +696,38 @@
           range: 195,
           damage: 21,
           turnRate: 2.95
+        },
+        j50_fighter: {
+          name: 'J-50 Stealth Fighter',
+          category: 'air',
+          factions: ['allied', 'hostile'],
+          role: 'Tailless Stealth Delta + Precision AAMs + Flares',
+          hp: 235,
+          speed: 59,
+          altitude: 37,
+          airborne: true,
+          airRole: 'fighter',
+          weaponType: 'air_mixed',
+          fireInterval: 0.31,
+          range: 220,
+          damage: 25,
+          turnRate: 3.55
+        },
+        su57_fighter: {
+          name: 'Su-57 Stealth Fighter',
+          category: 'air',
+          factions: ['hostile', 'allied'],
+          role: 'Thrust-Vector Stealth + Long-Range AAMs + Flares',
+          hp: 255,
+          speed: 58,
+          altitude: 36,
+          airborne: true,
+          airRole: 'fighter',
+          weaponType: 'air_mixed',
+          fireInterval: 0.29,
+          range: 225,
+          damage: 27,
+          turnRate: 3.75
         },
         su_flanker: {
           name: 'Su-33 Flanker-D',
@@ -473,7 +834,17 @@
       };
 
       function isCarrierKey(key) {
-        return key === 'fleet_carrier' || key === 'heli_carrier' || key === 'flanker_carrier';
+        return (
+          key === 'fleet_carrier' ||
+          key === 'heli_carrier' ||
+          key === 'flanker_carrier' ||
+          key === 'j50_carrier' ||
+          key === 'su57_carrier'
+        );
+      }
+
+      function isSupportShipKey(key) {
+        return key === 'fleet_oiler' || key === 'combat_repair_ship';
       }
 
       // =========================================================================
@@ -493,6 +864,9 @@
         aircraft: [],
         projectiles: [],
         flares: [],
+        mines: [],
+        sonarPulses: [],
+        supportBeams: [],
         particles: [],
         sinkingUnits: []
       };
@@ -777,8 +1151,8 @@
 
         const hullMat = new THREE.MeshStandardMaterial({
           color: key === 'attack_sub' ? pal.sub : pal.hull,
-          roughness: 0.42,
-          metalness: 0.35
+          roughness: key === 'stealth_destroyer' || key === 'j50_carrier' ? 0.28 : 0.42,
+          metalness: key === 'stealth_destroyer' || key === 'j50_carrier' ? 0.52 : 0.35
         });
         const deckMat = new THREE.MeshStandardMaterial({ color: pal.deck, roughness: 0.65, metalness: 0.2 });
         const trimMat = new THREE.MeshStandardMaterial({ color: pal.trim, roughness: 0.35, metalness: 0.4 });
@@ -822,206 +1196,106 @@
           return group;
         }
 
-        if (isCarrierKey(key)) {
-          const deckH = 2.85;
-          const isSuper = key === 'fleet_carrier';
-          const isSkiJump = key === 'flanker_carrier';
+        if (key === 'coastal_fortress') {
+          const rockMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.85, metalness: 0.15 });
+          const concreteMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 });
 
-          const hullShape = new THREE.Shape();
-          const hL = len * 0.48;
-          const hB = beam * 0.44;
-          hullShape.moveTo(-hB * 0.72, -hL);
-          hullShape.lineTo(hB * 0.72, -hL);
-          hullShape.bezierCurveTo(hB * 0.96, -hL * 0.45, hB, hL * 0.35, hB * 0.36, hL * 0.88);
-          hullShape.lineTo(0, hL);
-          hullShape.lineTo(-hB * 0.36, hL * 0.88);
-          hullShape.bezierCurveTo(-hB, hL * 0.35, -hB * 0.96, -hL * 0.45, -hB * 0.72, -hL);
-
-          const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
-            depth: deckH,
-            bevelEnabled: true,
-            bevelThickness: 0.35,
-            bevelSize: 0.45,
-            bevelSegments: 4,
-            curveSegments: 24
-          });
-          hullGeo.rotateX(Math.PI / 2);
-          hullGeo.translate(0, deckH * 0.88, 0);
-          hullGeo.computeVertexNormals();
-
-          const hull = new THREE.Mesh(hullGeo, hullMat);
-          hull.castShadow = true;
-          hull.receiveShadow = true;
-          group.add(hull);
-
-          const dL = len * 0.51;
-          const dB = beam * 0.58;
-          const deckShape = new THREE.Shape();
-          deckShape.moveTo(-dB * 0.76, -dL);
-          deckShape.lineTo(dB * 0.76, -dL);
-          deckShape.lineTo(dB * 0.86, -dL * 0.15);
-          deckShape.lineTo(dB * 0.82, dL * 0.45);
-          deckShape.lineTo(dB * 0.46, dL * 0.96);
-          deckShape.lineTo(-dB * 0.42, dL * 0.96);
-          deckShape.lineTo(-dB * 1.06, dL * 0.36);
-          deckShape.lineTo(-dB * 1.06, -dL * 0.38);
-          deckShape.lineTo(-dB * 0.76, -dL);
-
-          const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
-            depth: 0.36,
-            bevelEnabled: true,
-            bevelThickness: 0.08,
-            bevelSize: 0.12,
-            bevelSegments: 2
-          });
-          deckGeo.rotateX(Math.PI / 2);
-          deckGeo.translate(0, deckH + 0.32, 0);
-          deckGeo.computeVertexNormals();
-
-          const flightDeck = new THREE.Mesh(deckGeo, deckMat);
-          flightDeck.castShadow = true;
-          flightDeck.receiveShadow = true;
-          group.add(flightDeck);
-
-          if (isSkiJump) {
-            const rampLen = len * 0.21;
-            const rampWidth = beam * 0.52;
-            const rampShape = new THREE.Shape();
-            rampShape.moveTo(0, 0);
-            rampShape.lineTo(rampLen, 0);
-            rampShape.lineTo(rampLen, 1.65);
-            rampShape.quadraticCurveTo(rampLen * 0.45, 0.32, 0, 0);
-
-            const rampGeo = new THREE.ExtrudeGeometry(rampShape, {
-              depth: rampWidth,
-              bevelEnabled: true,
-              bevelThickness: 0.06,
-              bevelSize: 0.06,
-              bevelSegments: 2,
-              curveSegments: 16
-            });
-            rampGeo.rotateY(-Math.PI / 2);
-            rampGeo.translate(rampWidth * 0.5, deckH + 0.3, len * 0.31);
-            rampGeo.computeVertexNormals();
-
-            const skiJump = new THREE.Mesh(rampGeo, deckMat);
-            skiJump.castShadow = true;
-            skiJump.receiveShadow = true;
-            group.add(skiJump);
-
-            for (const railSide of [-1, 1]) {
-              const rail = new THREE.Mesh(
-                new THREE.BoxGeometry(0.18, 0.12, rampLen * 0.96),
-                trimMat
-              );
-              rail.position.set(railSide * rampWidth * 0.28, deckH + 1.05, len * 0.415);
-              rail.rotation.x = -0.145;
-              group.add(rail);
-            }
-          }
-
-          const sponson = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.96, 0.55, len * 0.76),
-            hullMat
-          );
-          sponson.position.set(-beam * 0.04, deckH - 0.12, -len * 0.02);
-          sponson.castShadow = true;
-          group.add(sponson);
-
-          const axialLine = new THREE.Mesh(
-            new THREE.BoxGeometry(0.24, 0.05, len * (isSkiJump ? 0.68 : 0.86)),
-            trimMat
-          );
-          axialLine.position.set(beam * 0.06, deckH + 0.37, isSkiJump ? -len * 0.08 : 0);
-          group.add(axialLine);
-
-          if (isSuper || isSkiJump) {
-            const angledRunway = new THREE.Mesh(
-              new THREE.BoxGeometry(0.26, 0.05, len * 0.64),
-              superMat
-            );
-            angledRunway.position.set(-beam * 0.18, deckH + 0.37, -len * 0.04);
-            angledRunway.rotation.y = 0.16;
-            group.add(angledRunway);
-          }
-
-          const islandZ = (isSuper || isSkiJump) ? -len * 0.14 : -len * 0.04;
-          const islandBase = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.2, 2.3, len * 0.21),
-            superMat
-          );
-          islandBase.position.set(beam * 0.39, deckH + 1.48, islandZ);
+          const islandBase = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.52, len * 0.65, 4.2, 14), rockMat);
+          islandBase.position.y = 0.6;
           islandBase.castShadow = true;
+          islandBase.receiveShadow = true;
           group.add(islandBase);
 
-          const islandBridge = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.24, 0.95, len * 0.16),
-            superMat
-          );
-          islandBridge.position.set(beam * 0.38, deckH + 2.95, islandZ + len * 0.02);
-          islandBridge.castShadow = true;
-          group.add(islandBridge);
+          const bunkerRing = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.38, len * 0.43, 2.2, 12), concreteMat);
+          bunkerRing.position.y = 3.4;
+          bunkerRing.castShadow = true;
+          bunkerRing.receiveShadow = true;
+          group.add(bunkerRing);
 
-          if (isSkiJump) {
-            const phasedPanel = new THREE.Mesh(
-              new THREE.BoxGeometry(beam * 0.25, 1.15, len * 0.15),
-              trimMat
-            );
-            phasedPanel.position.set(beam * 0.39, deckH + 2.15, islandZ);
-            group.add(phasedPanel);
-          }
+          const trimBand = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.435, len * 0.435, 0.35, 12), trimMat);
+          trimBand.position.y = 3.7;
+          group.add(trimBand);
 
-          const funnel = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.16, 1.4, len * 0.07),
-            darkMetalMat
-          );
-          funnel.position.set(beam * 0.39, deckH + 2.95, islandZ - len * 0.06);
-          group.add(funnel);
+          const radarMast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 5.2, 10), darkMetalMat);
+          radarMast.position.set(0, 6.8, -len * 0.1);
+          group.add(radarMast);
 
-          const mast = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.08, 0.15, 2.6, 10),
-            darkMetalMat
-          );
-          mast.position.set(beam * 0.38, deckH + 4.4, islandZ + len * 0.01);
-          group.add(mast);
-
-          const radar = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.34, 0.22, 0.2),
-            trimMat
-          );
-          radar.position.set(beam * 0.38, deckH + 5.65, islandZ + len * 0.01);
+          const radar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 0.3), trimMat);
+          radar.position.set(0, 9.3, -len * 0.1);
           group.add(radar);
           group.userData.radar = radar;
 
+          const fortTurret = createNavalTurret(1.45, concreteMat, darkMetalMat, trimMat);
+          fortTurret.position.set(0, 4.5, len * 0.1);
+          group.add(fortTurret);
+          group.userData.fwdTurret = fortTurret;
+
           const patriotMounts = [];
-          for (const [xOff, zOff] of [
-            [beam * 0.44, len * 0.32],
-            [-beam * 0.54, -len * 0.36],
-            [beam * 0.44, -len * 0.38]
+          for (const [px, pz] of [
+            [-len * 0.22, -len * 0.14],
+            [len * 0.22, -len * 0.14]
           ]) {
-            const pLauncher = createPatriotLauncher(1.05, darkMetalMat, trimMat);
-            pLauncher.position.set(xOff, deckH + 0.38, zOff);
-            group.add(pLauncher);
-            patriotMounts.push(pLauncher);
+            const launcher = createPatriotLauncher(1.2, darkMetalMat, trimMat);
+            launcher.position.set(px, 4.5, pz);
+            group.add(launcher);
+            patriotMounts.push(launcher);
           }
           group.userData.patriotMounts = patriotMounts;
-
-          const liftGroup = new THREE.Group();
-          const liftPlatform = new THREE.Mesh(
-            new THREE.BoxGeometry(beam * 0.34, 0.16, len * 0.22),
-            trimMat
-          );
-          liftGroup.add(liftPlatform);
-          liftGroup.position.set(-beam * 0.14, deckH + 0.34, len * 0.18);
-          group.add(liftGroup);
-          group.userData.liftGroup = liftGroup;
-          group.userData.deckTopY = deckH + 0.38;
 
           return group;
         }
 
-        const isSleek = ['corvette', 'destroyer', 'aegis_destroyer', 'pirate_raider', 'gm_battleship'].includes(key);
-        const hullH = key === 'gm_battleship' ? 2.45 : key === 'container_ship' ? 2.2 : isSleek ? 1.85 : 1.75;
+        if (key === 'littoral_combat_ship') {
+          const centerHull = new THREE.Mesh(createSmoothHullGeometry(len, beam * 0.46, 1.85, 0.86), hullMat);
+          centerHull.castShadow = true;
+          centerHull.receiveShadow = true;
+          group.add(centerHull);
+
+          for (const side of [-1, 1]) {
+            const outrigger = new THREE.Mesh(createSmoothHullGeometry(len * 0.64, beam * 0.22, 1.35, 0.85), trimMat);
+            outrigger.position.set(side * beam * 0.42, 0, -len * 0.08);
+            outrigger.castShadow = true;
+            group.add(outrigger);
+
+            const crossStrut = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.44, 0.38, len * 0.34), deckMat);
+            crossStrut.position.set(side * beam * 0.22, 1.45, -len * 0.08);
+            group.add(crossStrut);
+          }
+
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.42, 1.75, len * 0.24), superMat);
+          cabin.position.set(0, 2.75, -len * 0.04);
+          cabin.castShadow = true;
+          group.add(cabin);
+
+          const radar = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.34, 0.2, 0.18), trimMat);
+          radar.position.set(0, 4.65, -len * 0.04);
+          group.add(radar);
+          group.userData.radar = radar;
+
+          const fwdTurret = createNavalTurret(0.85, superMat, darkMetalMat, trimMat);
+          fwdTurret.position.set(0, 2.05, len * 0.26);
+          group.add(fwdTurret);
+          group.userData.fwdTurret = fwdTurret;
+
+          return group;
+        }
+
+        const isSleek = [
+          'corvette',
+          'destroyer',
+          'stealth_destroyer',
+          'heavy_destroyer',
+          'aegis_destroyer',
+          'pirate_raider',
+          'gm_battleship'
+        ].includes(key);
+        const hullH = key === 'gm_battleship'
+          ? 2.45
+          : (key === 'container_ship' || isSupportShipKey(key))
+          ? 2.2
+          : isSleek
+          ? 1.85
+          : 1.75;
         const hullGeo = createSmoothHullGeometry(len, beam, hullH, isSleek ? 0.85 : 0.76);
         const hull = new THREE.Mesh(hullGeo, hullMat);
         hull.castShadow = true;
@@ -1052,7 +1326,45 @@
           group.userData.patriotMounts = shipPatriotMounts;
         }
 
-        if (key === 'container_ship') {
+        if (isSupportShipKey(key)) {
+          // Oiler tanks, replenishment booms & repair crane gantry
+          for (const zTank of [-len * 0.18, len * 0.08]) {
+            const tank = new THREE.Mesh(
+              new THREE.CylinderGeometry(beam * 0.28, beam * 0.28, len * 0.2, 16),
+              key === 'combat_repair_ship' ? superMat : trimMat
+            );
+            tank.rotation.x = Math.PI / 2;
+            tank.position.set(0, hullH + 1.05, zTank);
+            tank.castShadow = true;
+            group.add(tank);
+          }
+
+          const craneTower = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.26, 3.2, len * 0.1), superMat);
+          craneTower.position.set(0, hullH + 1.75, -len * 0.05);
+          craneTower.castShadow = true;
+          group.add(craneTower);
+
+          for (const side of [-1, 1]) {
+            const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, beam * 1.15, 10), trimMat);
+            boom.rotation.z = side * (Math.PI / 2 - 0.12);
+            boom.position.set(side * beam * 0.52, hullH + 2.6, -len * 0.05);
+            group.add(boom);
+          }
+
+          const aftBridge = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.68, 2.5, len * 0.14), superMat);
+          aftBridge.position.set(0, hullH + 1.45, -len * 0.35);
+          aftBridge.castShadow = true;
+          group.add(aftBridge);
+
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.14, 3.6, 10), darkMetalMat);
+          mast.position.set(0, hullH + 3.6, -len * 0.35);
+          group.add(mast);
+
+          const radar = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.38, 0.18, 0.16), trimMat);
+          radar.position.set(0, hullH + 5.2, -len * 0.35);
+          group.add(radar);
+          group.userData.radar = radar;
+        } else if (key === 'container_ship') {
           for (let c = -2; c <= 2; c++) {
             const cMat = new THREE.MeshStandardMaterial({
               color: c % 2 === 0 ? 0x0284c7 : 0xd97706,
@@ -1090,7 +1402,7 @@
           group.add(radar);
           group.userData.radar = radar;
 
-          const isMissileShip = ['corvette', 'destroyer', 'aegis_destroyer', 'pirate_raider', 'gm_battleship'].includes(key);
+          const isMissileShip = ['corvette', 'destroyer', 'stealth_destroyer', 'heavy_destroyer', 'aegis_destroyer', 'gm_frigate', 'pirate_raider', 'gm_battleship'].includes(key);
           if (isMissileShip) {
             const podCount = key === 'gm_battleship' ? 4 : 2;
             for (let p = 0; p < podCount; p++) {
@@ -1105,14 +1417,14 @@
           }
         }
 
-        if (key !== 'container_ship') {
-          const tScale = key === 'gm_battleship' ? 1.35 : key === 'aegis_destroyer' || key === 'destroyer' ? 1.0 : 0.8;
+        if (key !== 'container_ship' && !isSupportShipKey(key)) {
+          const tScale = key === 'gm_battleship' ? 1.35 : key === 'aegis_destroyer' || key === 'destroyer' || key === 'stealth_destroyer' || key === 'heavy_destroyer' ? 1.0 : 0.8;
           const fwdTurret = createNavalTurret(tScale, superMat, darkMetalMat, trimMat);
           fwdTurret.position.set(0, hullH + 0.25, len * 0.28);
           group.add(fwdTurret);
           group.userData.fwdTurret = fwdTurret;
 
-          if (['destroyer', 'aegis_destroyer', 'gm_battleship'].includes(key)) {
+          if (['destroyer', 'stealth_destroyer', 'heavy_destroyer', 'aegis_destroyer', 'gm_battleship'].includes(key)) {
             const aftTurret = createNavalTurret(tScale * 0.9, superMat, darkMetalMat, trimMat);
             aftTurret.rotation.y = Math.PI;
             aftTurret.position.set(0, hullH + 0.25, -len * 0.28);
@@ -1132,6 +1444,107 @@
         const canopyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.85 });
         const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
         const afterburners = [];
+
+        if (key === 'awacs_patrol') {
+          const fuseLen = 12.6;
+          const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.82, fuseLen, 18), bodyMat);
+          fuse.rotation.x = Math.PI / 2;
+          fuse.castShadow = true;
+          group.add(fuse);
+
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.76, 16, 14), trimMat);
+          nose.scale.set(0.95, 0.95, 1.45);
+          nose.position.z = fuseLen * 0.5;
+          group.add(nose);
+
+          const wings = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.22, 2.6), bodyMat);
+          wings.position.set(0, 0.25, 0.4);
+          wings.castShadow = true;
+          group.add(wings);
+
+          const rotodome = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.42, 24), trimMat);
+          rotodome.position.set(0, 1.45, -0.4);
+          rotodome.castShadow = true;
+          group.add(rotodome);
+          group.userData.rotodome = rotodome;
+
+          for (const side of [-1, 1]) {
+            const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 2.1, 12), darkMetalMat);
+            pod.rotation.x = Math.PI / 2;
+            pod.position.set(side * 3.8, -0.05, 0.25);
+            group.add(pod);
+          }
+
+          const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 2.1), trimMat);
+          vTail.position.set(0, 1.35, -fuseLen * 0.44);
+          group.add(vTail);
+
+          const hTail = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.16, 1.5), bodyMat);
+          hTail.position.set(0, 0.35, -fuseLen * 0.45);
+          group.add(hTail);
+
+          return group;
+        }
+
+        if (key === 'strategic_bomber') {
+          const fuseLen = 13.4;
+          const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, fuseLen, 18), bodyMat);
+          fuse.rotation.x = Math.PI / 2;
+          fuse.castShadow = true;
+          group.add(fuse);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.69, 2.8, 18), trimMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.z = fuseLen * 0.5 + 1.25;
+          group.add(nose);
+
+          const wings = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.24, 3.2), bodyMat);
+          wings.rotation.y = 0.24;
+          wings.castShadow = true;
+          group.add(wings);
+
+          for (const side of [-1, 1]) {
+            for (const xMult of [0.22, 0.42]) {
+              const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 2.2, 12), darkMetalMat);
+              engine.rotation.x = Math.PI / 2;
+              engine.position.set(side * 16.4 * xMult, -0.25, 0.2);
+              group.add(engine);
+              afterburners.push(addAfterburnerPlume(group, side * 16.4 * xMult, -0.25, -0.95, 0.95));
+            }
+          }
+
+          const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 2.0), trimMat);
+          vTail.position.set(0, 1.2, -fuseLen * 0.45);
+          group.add(vTail);
+
+          group.userData.afterburners = afterburners;
+          return group;
+        }
+
+        if (key === 'ucav_drone') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 4.2), bodyMat);
+          body.castShadow = true;
+          group.add(body);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.6, 8), trimMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.z = 2.8;
+          group.add(nose);
+
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.08, 1.35), trimMat);
+          wing.position.set(0, 0.05, 0.2);
+          wing.castShadow = true;
+          group.add(wing);
+
+          const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 1.0), bodyMat);
+          vTail.rotation.x = -0.35;
+          vTail.position.set(0, 0.45, -1.85);
+          group.add(vTail);
+
+          afterburners.push(addAfterburnerPlume(group, 0, 0, -2.15, 0.62));
+          group.userData.afterburners = afterburners;
+          return group;
+        }
 
         if (key === 'apache_heli') {
           const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.15, 5.2), bodyMat);
@@ -1279,8 +1692,55 @@
           return group;
         }
 
-        if (key === 'su_flanker') {
-          const fuseLen = 10.2;
+        if (key === 'j50_fighter') {
+          // Tailless / swept stealth delta-wing J-50 profile with blended fuselage & twin nozzles
+          const fuseLen = 10.6;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, fuseLen * 0.78), bodyMat);
+          body.position.set(0, 0.06, -0.2);
+          body.castShadow = true;
+          group.add(body);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.88, 3.3, 6), bodyMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.set(0, 0.06, fuseLen * 0.48);
+          group.add(nose);
+
+          const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.54, 16, 12), canopyMat);
+          canopy.scale.set(0.88, 0.56, 2.35);
+          canopy.position.set(0, 0.54, 1.65);
+          group.add(canopy);
+
+          const trimSpine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, fuseLen * 0.72), trimMat);
+          trimSpine.position.set(0, 0.52, -0.4);
+          group.add(trimSpine);
+
+          for (const side of [-1, 1]) {
+            const innerDelta = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 4.4), bodyMat);
+            innerDelta.rotation.y = side * 0.52;
+            innerDelta.position.set(side * 1.75, 0.05, -0.45);
+            innerDelta.castShadow = true;
+            group.add(innerDelta);
+
+            const outerWing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 2.2), trimMat);
+            outerWing.rotation.y = side * 0.34;
+            outerWing.position.set(side * 4.1, 0.05, -1.65);
+            outerWing.castShadow = true;
+            group.add(outerWing);
+
+            const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 1.15), darkMetalMat);
+            nozzle.position.set(side * 0.52, 0.04, -fuseLen * 0.45);
+            group.add(nozzle);
+
+            afterburners.push(addAfterburnerPlume(group, side * 0.52, 0.04, -fuseLen * 0.45 - 0.5, 1.12));
+          }
+
+          group.userData.afterburners = afterburners;
+          return group;
+        }
+
+        if (key === 'su57_fighter' || key === 'su_flanker') {
+          const isSu57 = key === 'su57_fighter';
+          const fuseLen = 10.4;
           const centerSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.68, fuseLen * 0.84, 16), bodyMat);
           centerSpine.rotation.x = Math.PI / 2;
           centerSpine.position.set(0, 0.14, 0.25);
@@ -1288,7 +1748,6 @@
           group.add(centerSpine);
 
           for (const side of [-1, 1]) {
-            // Leading-edge root extensions (LERX) & intake ducts
             const lerx = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, 3.3), trimMat);
             lerx.rotation.y = side * 0.22;
             lerx.position.set(side * 0.78, 0.06, 0.95);
@@ -1309,10 +1768,10 @@
             nozzle.position.set(side * 0.64, -0.08, -fuseLen * 0.44);
             group.add(nozzle);
 
-            afterburners.push(addAfterburnerPlume(group, side * 0.64, -0.08, -fuseLen * 0.44 - 0.45, 1.15));
+            afterburners.push(addAfterburnerPlume(group, side * 0.64, -0.08, -fuseLen * 0.44 - 0.45, 1.18));
 
             const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.85, 1.9), trimMat);
-            vTail.rotation.z = side * -0.14;
+            vTail.rotation.z = side * (isSu57 ? -0.34 : -0.14);
             vTail.position.set(side * 1.08, 0.96, -fuseLen * 0.36);
             group.add(vTail);
 
@@ -1321,11 +1780,12 @@
             hStab.position.set(side * 1.68, 0.02, -fuseLen * 0.42);
             group.add(hStab);
 
-            // Forward Su-33 canards
-            const canard = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.76), trimMat);
-            canard.rotation.y = side * 0.32;
-            canard.position.set(side * 1.18, 0.16, 1.9);
-            group.add(canard);
+            if (!isSu57) {
+              const canard = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.76), trimMat);
+              canard.rotation.y = side * 0.32;
+              canard.position.set(side * 1.18, 0.16, 1.9);
+              group.add(canard);
+            }
 
             const wing = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 2.95), bodyMat);
             wing.rotation.y = side * 0.38;
@@ -1333,7 +1793,6 @@
             wing.castShadow = true;
             group.add(wing);
 
-            // Wing pylons & AAM / anti-ship missiles
             const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 1.2), darkMetalMat);
             pylon.position.set(side * 2.45, -0.1, -0.35);
             group.add(pylon);
@@ -1398,7 +1857,6 @@
         group.add(wings);
 
         for (const side of [-1, 1]) {
-          // Intake ducts & LERX
           const duct = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 1.85), darkMetalMat);
           duct.position.set(side * 0.58, -0.18, 0.55);
           group.add(duct);
@@ -1408,7 +1866,6 @@
           lerxStrake.position.set(side * 0.72, 0.08, 0.85);
           group.add(lerxStrake);
 
-          // Exhaust nozzle & afterburner cone
           const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.75, 12), darkMetalMat);
           exhaust.rotation.x = Math.PI / 2;
           exhaust.position.set(side * (isStrike ? 0.34 : 0), 0, -fuseLen * 0.52);
@@ -1421,7 +1878,6 @@
           vTail.position.set(side * 1.15, 0.65, -fuseLen * 0.42);
           group.add(vTail);
 
-          // Underwing pylons & missiles
           const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.1), darkMetalMat);
           pylon.position.set(side * 2.55, -0.1, 0.2);
           group.add(pylon);
@@ -1446,17 +1902,99 @@
       }
 
       // =========================================================================
-      // 5. CARRIER DECK RESERVES, LIFT, PATRIOT INTERCEPTORS, FLARES & TACTICAL AI
+      // 5. CARRIER DECK RESERVES, SUPPORT SHIPS, PATRIOT & TACTICAL AI
       // =========================================================================
       function getDetectionRadius(unit) {
-        return 2500;
+        let bonus = 0;
+        if (unit && unit.faction) {
+          for (const a of state.aircraft) {
+            if (!a || a.isDestroyed || a.hp <= 0 || a.flightState !== 'airborne') continue;
+            if (a.faction === unit.faction && a.key === 'awacs_patrol') {
+              bonus = Math.max(bonus, 550);
+            }
+          }
+        }
+        return 2500 + bonus;
+      }
+
+      function hasAwacsSupport(faction) {
+        return state.aircraft.some(
+          a => a && !a.isDestroyed && a.hp > 0 && a.flightState === 'airborne' && a.faction === faction && a.key === 'awacs_patrol'
+        );
+      }
+
+      function spawnSonarPing(unit, isActiveAsw = false) {
+        if (!unit || unit.isDestroyed) return;
+        const ringGeo = new THREE.RingGeometry(1.5, 4.2, 28);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: isActiveAsw ? 0x38bdf8 : 0x22d3ee,
+          transparent: true,
+          opacity: 0.65,
+          side: THREE.DoubleSide
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(unit.mesh.position.x, Math.min(-0.4, unit.mesh.position.y), unit.mesh.position.z);
+        scene.add(ring);
+
+        state.sonarPulses.push({
+          faction: unit.faction,
+          origin: unit.mesh.position.clone(),
+          mesh: ring,
+          radius: 4,
+          maxRadius: isActiveAsw ? 240 : 280,
+          life: 1.5,
+          maxLife: 1.5,
+          isActiveAsw
+        });
+      }
+
+      function deploySeaMine(layerUnit) {
+        if (!layerUnit || layerUnit.isDestroyed || layerUnit.ammo <= 0) return;
+        layerUnit.ammo = Math.max(0, layerUnit.ammo - 1);
+
+        const mineGroup = new THREE.Group();
+        const pal = FACTION_PALETTE[layerUnit.faction] || FACTION_PALETTE.allied;
+        const sphereMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.75 });
+        const spikeMat = new THREE.MeshBasicMaterial({ color: pal.trim });
+
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), sphereMat);
+        sphere.castShadow = true;
+        mineGroup.add(sphere);
+
+        for (const [dx, dy, dz] of [
+          [1, 0, 0],
+          [-1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+          [0, 0, -1]
+        ]) {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 6), spikeMat);
+          spike.position.set(dx * 0.95, dy * 0.95, dz * 0.95);
+          spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+          mineGroup.add(spike);
+        }
+
+        const dropX = layerUnit.mesh.position.x - Math.sin(layerUnit.heading) * (layerUnit.spec.length * 0.55);
+        const dropZ = layerUnit.mesh.position.z - Math.cos(layerUnit.heading) * (layerUnit.spec.length * 0.55);
+        mineGroup.position.set(dropX, getWaveHeight(dropX, dropZ, 0) - 0.15, dropZ);
+        scene.add(mineGroup);
+
+        state.mines.push({
+          faction: layerUnit.faction,
+          mesh: mineGroup,
+          damage: 85,
+          triggerRadius: 11.5,
+          armTimer: 1.2,
+          life: 65
+        });
       }
 
       function getDeckSlotPosition(carrier, slotIndex, totalDeckSlots) {
         const len = carrier.spec.length;
         const beam = carrier.spec.beam;
-        const isSuper = carrier.key === 'fleet_carrier' || carrier.key === 'flanker_carrier';
-        const isSkiJump = carrier.key === 'flanker_carrier';
+        const isSuper = carrier.key === 'fleet_carrier' || carrier.key === 'flanker_carrier' || carrier.key === 'j50_carrier' || carrier.key === 'su57_carrier';
+        const isSkiJump = carrier.key === 'flanker_carrier' || carrier.key === 'su57_carrier';
         const side = slotIndex % 2 === 0 ? -1 : 1;
         const row = Math.floor(slotIndex / 2);
         const maxRows = Math.max(1, Math.ceil(totalDeckSlots / 2));
@@ -1503,6 +2041,9 @@
           altitude: spec.altitude + (Math.random() - 0.5) * 6,
           fuel: 100,
           maxFuel: 100,
+          ammo: spec.maxAmmo || 0,
+          maxAmmo: spec.maxAmmo || 0,
+          reloadTimer: 0,
           refuelTimer: 0,
           homeCarrier: carrier,
           slotIndex,
@@ -1550,6 +2091,9 @@
           altitude: alt,
           fuel: 75 + Math.random() * 25,
           maxFuel: 100,
+          ammo: spec.maxAmmo || 0,
+          maxAmmo: spec.maxAmmo || 0,
+          reloadTimer: 0,
           refuelTimer: 0,
           homeCarrier,
           slotIndex: 0,
@@ -1569,10 +2113,10 @@
 
       function deployCountermeasureFlares(craft) {
         if (!craft || craft.isDestroyed || craft.flareCooldown > 0) return;
-        craft.flareCooldown = craft.key === 'su_flanker' ? 1.4 : 1.85;
+        craft.flareCooldown = (craft.key === 'su_flanker' || craft.key === 'j50_fighter' || craft.key === 'su57_fighter') ? 1.35 : 1.85;
         playSound('flare');
 
-        const flareCount = craft.key === 'su_flanker' ? 5 : 3;
+        const flareCount = (craft.key === 'su_flanker' || craft.key === 'j50_fighter' || craft.key === 'su57_fighter') ? 5 : 3;
         for (let f = 0; f < flareCount; f++) {
           const side = (f % 2 === 0 ? -1 : 1);
           const spreadAngle = craft.heading + Math.PI + side * (0.35 + Math.random() * 0.45);
@@ -1609,8 +2153,8 @@
         }
 
         const mesh = buildVesselMesh(key, faction);
-        const yBase = key === 'attack_sub' ? -3.2 : 0;
-        mesh.position.set(pos.x, yBase + getWaveHeight(pos.x, pos.z, 0), pos.z);
+        const yBase = key === 'attack_sub' ? -3.2 : (spec.stationary ? 2.5 : 0);
+        mesh.position.set(pos.x, yBase + (spec.stationary ? 0 : getWaveHeight(pos.x, pos.z, 0)), pos.z);
         mesh.rotation.order = 'YXZ';
         mesh.rotation.y = heading;
         scene.add(mesh);
@@ -1626,7 +2170,13 @@
           hp: spec.hp,
           maxHp: spec.hp,
           heading,
-          speed: isCarrier ? spec.speed * 0.08 : spec.speed * 0.75,
+          speed: (isCarrier || spec.stationary) ? spec.speed * 0.08 : spec.speed * 0.75,
+          ammo: spec.maxAmmo || 0,
+          maxAmmo: spec.maxAmmo || 0,
+          reloadTimer: 0,
+          mineLayCooldown: 4.5 + Math.random() * 2.5,
+          sonarCooldown: 2.0 + Math.random() * 2.0,
+          droneLaunchCooldown: 5.0,
           fireCooldown: 0.35 + Math.random() * 0.45,
           spawnGrace: 2.5,
           wakeTimer: 0,
@@ -1639,7 +2189,8 @@
           deckCount: spec.squadronCount || 0,
           reserveCraft: [],
           broadsideDir: Math.random() > 0.5 ? 1 : -1,
-          subDepth: -3.2
+          subDepth: -3.2,
+          supportEffectTimer: 0
         };
 
         state.ships.push(ship);
@@ -1662,6 +2213,10 @@
           }
         }
 
+        if (spec.droneLauncher) {
+          spawnSingleAircraft('ucav_drone', faction, pos, heading, ship);
+        }
+
         if (spec.hasHeliEscort) {
           spawnSingleAircraft('lmg_heli', faction, pos, heading, ship);
         }
@@ -1670,9 +2225,155 @@
         return ship;
       }
 
+      function findDamagedFriendlyTarget(supportShip) {
+        const radius = supportShip.spec.supportRadius || 135;
+        let best = null;
+        let bestScore = Infinity;
+        let bestDist = Infinity;
+
+        for (const s of state.ships) {
+          if (!s || s.id === supportShip.id || s.isDestroyed || s.hp <= 0 || s.faction !== supportShip.faction) continue;
+          const needsRepair = s.hp < s.maxHp;
+          const needsAmmo = s.maxAmmo > 0 && s.ammo < s.maxAmmo * 0.75;
+          if (!needsRepair && !needsAmmo) continue;
+          const dist = Math.hypot(s.mesh.position.x - supportShip.mesh.position.x, s.mesh.position.z - supportShip.mesh.position.z);
+          if (dist > radius * 2.8) continue;
+          const ratio = Math.min(s.hp / s.maxHp, s.maxAmmo > 0 ? s.ammo / s.maxAmmo : 1);
+          const score = dist * (0.35 + ratio);
+          if (score < bestScore) {
+            bestScore = score;
+            bestDist = dist;
+            best = s;
+          }
+        }
+
+        for (const a of state.aircraft) {
+          if (!a || a.isDestroyed || a.hp <= 0 || a.flightState !== 'airborne' || a.faction !== supportShip.faction) continue;
+          const needsRepairOrFuel = a.hp < a.maxHp || a.fuel < a.maxFuel * 0.92;
+          const needsAmmo = a.maxAmmo > 0 && a.ammo < a.maxAmmo * 0.7;
+          if (!needsRepairOrFuel && !needsAmmo) continue;
+          const dist = Math.hypot(a.mesh.position.x - supportShip.mesh.position.x, a.mesh.position.z - supportShip.mesh.position.z);
+          if (dist > radius * 2.5) continue;
+          const score = dist * 0.9;
+          if (score < bestScore) {
+            bestScore = score;
+            bestDist = dist;
+            best = a;
+          }
+        }
+
+        return best ? { target: best, dist: bestDist } : null;
+      }
+
+      function spawnSupportBeam(fromPos, toPos, colorHex = 0x34d399) {
+        const start = fromPos.clone();
+        start.y += 2.2;
+        const end = toPos.clone();
+        end.y += 1.6;
+        const dist = start.distanceTo(end);
+        if (dist < 0.5) return;
+
+        const geo = new THREE.CylinderGeometry(0.22, 0.22, dist, 8);
+        geo.rotateX(Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.72
+        });
+        const beam = new THREE.Mesh(geo, mat);
+        beam.position.copy(start).lerp(end, 0.5);
+        beam.lookAt(end);
+        scene.add(beam);
+
+        state.supportBeams.push({
+          mesh: beam,
+          life: 0.35,
+          maxLife: 0.35
+        });
+      }
+
+      function updateSupportShipRepairAndOiling(supportShip, dt) {
+        const radius = supportShip.spec.supportRadius || 135;
+        const repairAmt = (supportShip.spec.repairRate || 28) * dt;
+        const fuelAmt = (supportShip.spec.fuelRate || 26) * dt;
+        const ammoAmt = (supportShip.spec.ammoRate || 14) * dt;
+        let assistedAny = false;
+
+        for (const s of state.ships) {
+          if (!s || s.id === supportShip.id || s.isDestroyed || s.hp <= 0 || s.faction !== supportShip.faction) continue;
+          const dist = Math.hypot(s.mesh.position.x - supportShip.mesh.position.x, s.mesh.position.z - supportShip.mesh.position.z);
+          if (dist <= radius) {
+            let didWork = false;
+            if (s.hp < s.maxHp) {
+              s.hp = Math.min(s.maxHp, s.hp + repairAmt);
+              didWork = true;
+            }
+            if (s.maxAmmo > 0 && s.ammo < s.maxAmmo) {
+              s.ammo = Math.min(s.maxAmmo, s.ammo + ammoAmt);
+              didWork = true;
+            }
+            if (didWork) {
+              assistedAny = true;
+              if (supportShip.supportEffectTimer <= 0) {
+                spawnSupportBeam(supportShip.mesh.position, s.mesh.position, s.hp < s.maxHp ? 0x34d399 : 0x38bdf8);
+              }
+            }
+          }
+        }
+
+        for (const a of state.aircraft) {
+          if (!a || a.isDestroyed || a.hp <= 0 || a.faction !== supportShip.faction) continue;
+          const dist = Math.hypot(a.mesh.position.x - supportShip.mesh.position.x, a.mesh.position.z - supportShip.mesh.position.z);
+          if (dist <= radius) {
+            let didWork = false;
+            if (a.hp < a.maxHp) {
+              a.hp = Math.min(a.maxHp, a.hp + repairAmt * 0.85);
+              didWork = true;
+            }
+            if (a.fuel < a.maxFuel) {
+              a.fuel = Math.min(a.maxFuel, a.fuel + fuelAmt);
+              didWork = true;
+            }
+            if (a.maxAmmo > 0 && a.ammo < a.maxAmmo) {
+              a.ammo = Math.min(a.maxAmmo, a.ammo + ammoAmt);
+              didWork = true;
+            }
+            if (didWork) {
+              assistedAny = true;
+              if (supportShip.supportEffectTimer <= 0) {
+                spawnSupportBeam(supportShip.mesh.position, a.mesh.position, a.fuel < a.maxFuel * 0.8 ? 0xfbbf24 : 0x34d399);
+              }
+            }
+          }
+        }
+
+        supportShip.supportEffectTimer -= dt;
+        if (assistedAny && supportShip.supportEffectTimer <= 0) {
+          supportShip.supportEffectTimer = 0.45;
+          const ringGeo = new THREE.RingGeometry(1.2, 3.6, 16);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.45
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.set(supportShip.mesh.position.x, supportShip.mesh.position.y + 0.5, supportShip.mesh.position.z);
+          scene.add(ring);
+          state.particles.push({
+            mesh: ring,
+            vel: new THREE.Vector3(0, 1.4, 0),
+            life: 0.9,
+            maxLife: 0.9,
+            isWake: true
+          });
+        }
+      }
+
       function findBestTarget(unit) {
         const enemies = ENEMY_MAP[unit.faction] || [];
         const maxDetectRadius = getDetectionRadius(unit);
+        const awacsBoost = hasAwacsSupport(unit.faction);
         let best = null;
         let bestScore = Infinity;
         let bestDist = Infinity;
@@ -1680,26 +2381,33 @@
         const isAir = Boolean(unit.spec && unit.spec.airborne);
         const airRole = unit.spec ? unit.spec.airRole : null;
         const isSub = unit.key === 'attack_sub';
+        const hasAsw = Boolean(unit.spec && (unit.spec.hasAsw || isSub));
 
         for (const s of state.ships) {
           if (!s || s.hp <= 0 || !enemies.includes(s.faction)) continue;
           const dist = Math.hypot(s.mesh.position.x - unit.mesh.position.x, s.mesh.position.z - unit.mesh.position.z);
           if (dist > maxDetectRadius) continue;
 
+          if (s.key === 'attack_sub' && !hasAsw && !awacsBoost && dist > 110) continue;
+
           let weight = 1.0;
-          if (isSub) {
+          if (s.key === 'attack_sub' && hasAsw) {
+            weight = 0.52;
+          } else if (isSub) {
             if (isCarrierKey(s.key)) weight = 0.55;
-            else if (s.key === 'gm_battleship') weight = 0.65;
+            else if (s.key === 'gm_battleship' || s.key === 'heavy_destroyer' || s.key === 'coastal_fortress') weight = 0.65;
             else if (s.key === 'attack_sub') weight = 0.85;
           } else if (isAir) {
-            if (airRole === 'fighter') {
+            if (airRole === 'bomber') {
+              weight = (isCarrierKey(s.key) || s.key === 'gm_battleship' || s.key === 'coastal_fortress') ? 0.52 : 1.35;
+            } else if (airRole === 'fighter') {
               weight = isCarrierKey(s.key) ? 1.25 : 1.65;
-            } else if (airRole === 'gunship') {
-              weight = isCarrierKey(s.key) ? 0.75 : (s.key === 'gm_battleship' ? 0.72 : 0.82);
+            } else if (airRole === 'gunship' || airRole === 'drone') {
+              weight = isCarrierKey(s.key) ? 0.72 : (s.key === 'gm_battleship' ? 0.72 : 0.82);
             }
           } else {
             if (isCarrierKey(s.key)) weight = 0.8;
-            else if (s.key === 'gm_battleship') weight = 0.85;
+            else if (s.key === 'gm_battleship' || s.key === 'coastal_fortress') weight = 0.85;
           }
 
           const score = dist * weight;
@@ -1838,9 +2546,10 @@
 
       function fireWeapon(unit, target) {
         if (!unit || unit.isDestroyed || unit.hp <= 0 || !target || target.isDestroyed || target.hp <= 0) return;
+        if (unit.maxAmmo > 0 && unit.ammo <= 0) return;
 
         const origin = unit.mesh.position.clone();
-        origin.y += unit.spec.airborne ? -0.4 : 2.6;
+        origin.y += unit.spec.airborne ? -0.4 : (unit.spec.stationary ? 5.2 : 2.6);
 
         if (!unit.spec.airborne) {
           const yawToTarget = Math.atan2(
@@ -1858,18 +2567,28 @@
         const wType = unit.spec.weaponType;
         if (!wType || wType === 'none') return;
 
+        if (unit.maxAmmo > 0) {
+          unit.ammo = Math.max(0, unit.ammo - 1);
+          if (unit.ammo === 0 && unit.reloadTimer <= 0) {
+            unit.reloadTimer = unit.spec.reloadTime || 3.0;
+          }
+        }
+
         unit.salvoCounter = (unit.salvoCounter || 0) + 1;
         const isAirToAirTarget = Boolean(unit.spec.airborne && target.spec && target.spec.airborne);
+        const isAswDepthCharge = Boolean(unit.spec.hasAsw && target.key === 'attack_sub' && dist < 115);
+        const isBomberSalvo = Boolean(unit.spec.airRole === 'bomber' && !target.spec.airborne);
         const launchMissile =
           wType === 'torpedo' ||
           isAirToAirTarget ||
+          isBomberSalvo ||
           (wType === 'mixed' && unit.salvoCounter % 2 === 0) ||
           (wType === 'air_mixed' && unit.salvoCounter % 2 === 0);
 
         const dist = origin.distanceTo(target.mesh.position);
         const projSpeed = launchMissile
-          ? (isAirToAirTarget ? 132 : (wType === 'torpedo' ? 62 : 90))
-          : (wType === 'lmg' ? 148 : 130);
+          ? (isAirToAirTarget ? 132 : (wType === 'torpedo' ? 68 : 94))
+          : (wType === 'lmg' ? 148 : 132);
         const timeToImpact = Math.min(2.2, dist / projSpeed);
 
         const aimPoint = target.mesh.position.clone();
@@ -1877,7 +2596,7 @@
           aimPoint.x += Math.sin(target.heading) * target.speed * timeToImpact * 0.85;
           aimPoint.z += Math.cos(target.heading) * target.speed * timeToImpact * 0.85;
         }
-        aimPoint.y += target.spec.airborne ? 0 : 1.2;
+        aimPoint.y += target.spec.airborne ? 0 : (target.key === 'attack_sub' ? -2.2 : 1.2);
         if (!launchMissile && !target.spec.airborne) {
           aimPoint.x += (Math.random() - 0.5) * 2.8;
           aimPoint.z += (Math.random() - 0.5) * 2.8;
@@ -1885,8 +2604,39 @@
 
         const dir = aimPoint.sub(origin).normalize();
 
+        if (isAswDepthCharge) {
+          const chargeMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.45, 1.3, 12),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3, metalness: 0.7 })
+          );
+          chargeMesh.position.copy(origin);
+          scene.add(chargeMesh);
+
+          const fallVel = new THREE.Vector3(
+            (target.mesh.position.x - origin.x) * 0.75,
+            -26,
+            (target.mesh.position.z - origin.z) * 0.75
+          );
+
+          state.projectiles.push({
+            faction: unit.faction,
+            target,
+            mesh: chargeMesh,
+            vel: fallVel,
+            speed: 28,
+            damage: unit.spec.damage * 1.45,
+            life: 2.8,
+            isMissile: false,
+            isTorpedo: true,
+            isDepthCharge: true,
+            isInterceptor: false
+          });
+          playSound('cannon');
+          return;
+        }
+
         if (launchMissile) {
-          const isTorpedo = wType === 'torpedo';
+          const isTorpedo = wType === 'torpedo' || (unit.spec.hasAsw && target.key === 'attack_sub');
           const mesh = createMissileMesh(isTorpedo, false, isAirToAirTarget);
           mesh.position.copy(origin);
           mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
@@ -1898,7 +2648,7 @@
             mesh,
             vel: dir.clone().multiplyScalar(projSpeed),
             speed: projSpeed,
-            damage: unit.spec.damage * (isAirToAirTarget ? 1.45 : (isTorpedo ? 1.2 : 1.15)),
+            damage: unit.spec.damage * (isAirToAirTarget ? 1.45 : (isBomberSalvo ? 1.5 : (isTorpedo ? 1.25 : 1.15))),
             life: 3.4,
             isMissile: true,
             isTorpedo,
@@ -2028,7 +2778,7 @@
           nextCraft.mesh.scale.setScalar(1.0);
           nextCraft.heading = carrier.heading;
           nextCraft.speed = nextCraft.spec.speed * 1.25;
-          nextCraft.mesh.position.y = carrier.mesh.position.y + (carrier.key === 'flanker_carrier' ? 10.5 : 9.0);
+          nextCraft.mesh.position.y = carrier.mesh.position.y + ((carrier.key === 'flanker_carrier' || carrier.key === 'su57_carrier') ? 10.5 : 9.0);
           carrier.launchTimer = 0.45;
         }
 
@@ -2165,6 +2915,9 @@
         for (const a of state.aircraft) scene.remove(a.mesh);
         for (const p of state.projectiles) scene.remove(p.mesh);
         for (const fl of state.flares) scene.remove(fl.mesh);
+        for (const m of state.mines) scene.remove(m.mesh);
+        for (const sp of state.sonarPulses) scene.remove(sp.mesh);
+        for (const sb of state.supportBeams) scene.remove(sb.mesh);
         for (const pt of state.particles) scene.remove(pt.mesh);
         for (const su of state.sinkingUnits) scene.remove(su.mesh);
 
@@ -2172,6 +2925,9 @@
         state.aircraft = [];
         state.projectiles = [];
         state.flares = [];
+        state.mines = [];
+        state.sonarPulses = [];
+        state.supportBeams = [];
         state.particles = [];
         state.sinkingUnits = [];
         updateHUDCounters();
@@ -2467,11 +3223,52 @@
             ship.mesh.userData.radar.rotation.y += dt * 2.4;
           }
 
+          if (ship.maxAmmo > 0 && ship.ammo <= 0 && ship.reloadTimer > 0) {
+            ship.reloadTimer -= dt;
+            if (ship.reloadTimer <= 0) {
+              ship.ammo = ship.maxAmmo;
+            }
+          }
+
           const isCarrier = isCarrierKey(ship.key);
           const isSub = ship.key === 'attack_sub';
-          const nearest = findBestTarget(ship);
+          const isSupport = isSupportShipKey(ship.key);
+          const isStationary = Boolean(ship.spec.stationary);
+
+          if (ship.spec.hasSonar || isSub) {
+            ship.sonarCooldown -= dt;
+            if (ship.sonarCooldown <= 0) {
+              ship.sonarCooldown = isSub ? 4.2 : 3.2;
+              spawnSonarPing(ship, Boolean(ship.spec.hasAsw));
+            }
+          }
+
+          if (ship.spec.minelayer) {
+            ship.mineLayCooldown -= dt;
+            if (ship.mineLayCooldown <= 0 && ship.ammo > 2) {
+              ship.mineLayCooldown = 5.5;
+              deploySeaMine(ship);
+            }
+          }
+
+          if (ship.spec.droneLauncher) {
+            ship.droneLaunchCooldown -= dt;
+            const activeDrones = state.aircraft.filter(
+              a => !a.isDestroyed && a.faction === ship.faction && a.key === 'ucav_drone'
+            ).length;
+            if (ship.droneLaunchCooldown <= 0 && activeDrones < 2) {
+              ship.droneLaunchCooldown = 10.0;
+              spawnSingleAircraft('ucav_drone', ship.faction, ship.mesh.position, ship.heading, ship);
+            }
+          }
+
+          if (isSupport) {
+            updateSupportShipRepairAndOiling(ship, dt);
+          }
+
+          const nearest = isSupport ? findDamagedFriendlyTarget(ship) : findBestTarget(ship);
           let desiredHeading = ship.heading;
-          let targetSpeed = isCarrier ? ship.spec.speed * 0.07 : ship.spec.speed * 0.72;
+          let targetSpeed = (isCarrier || isStationary) ? 0 : ship.spec.speed * 0.72;
           let targetSubDepth = -3.0;
 
           if (nearest) {
@@ -2480,7 +3277,11 @@
             const bearingToTarget = Math.atan2(dx, dz);
             desiredHeading = bearingToTarget;
 
-            if (isCarrier) {
+            if (isStationary) {
+              targetSpeed = 0;
+            } else if (isSupport) {
+              targetSpeed = nearest.dist > 45 ? ship.spec.speed * 0.78 : ship.spec.speed * 0.18;
+            } else if (isCarrier) {
               if (!ship.alertHornPlayed) {
                 ship.alertHornPlayed = true;
                 playSound('carrier');
@@ -2513,55 +3314,65 @@
               }
             }
 
-            ship.fireCooldown -= dt;
-            if (nearest.dist <= ship.spec.range && ship.fireCooldown <= 0) {
-              fireWeapon(ship, nearest.target);
-              ship.fireCooldown = ship.spec.fireInterval;
+            if (!isSupport && ship.spec.weaponType !== 'none') {
+              ship.fireCooldown -= dt;
+              if (nearest.dist <= ship.spec.range && ship.fireCooldown <= 0 && (ship.maxAmmo === 0 || ship.ammo > 0)) {
+                fireWeapon(ship, nearest.target);
+                ship.fireCooldown = ship.spec.fireInterval;
+              }
             }
           } else {
             if (isCarrier) ship.alertHornPlayed = false;
-            desiredHeading += isCarrier ? Math.sin(elapsed * 0.2 + i) * 0.001 : Math.sin(elapsed * 0.4 + i) * 0.008;
+            if (!isStationary) {
+              desiredHeading += isCarrier ? Math.sin(elapsed * 0.2 + i) * 0.001 : Math.sin(elapsed * 0.4 + i) * 0.008;
+            }
           }
 
-          for (let j = 0; j < state.ships.length; j++) {
-            if (i === j) continue;
-            const ally = state.ships[j];
-            if (!ally || ally.isDestroyed || ally.faction !== ship.faction) continue;
-            if (isSub !== (ally.key === 'attack_sub')) continue;
-            const sepDist = Math.hypot(ship.mesh.position.x - ally.mesh.position.x, ship.mesh.position.z - ally.mesh.position.z);
-            const safeDist = (ship.spec.length + ally.spec.length) * 0.75;
-            if (sepDist < safeDist && sepDist > 0.01) {
-              const awayAngle = Math.atan2(ship.mesh.position.x - ally.mesh.position.x, ship.mesh.position.z - ally.mesh.position.z);
-              desiredHeading = awayAngle;
-              targetSpeed = Math.max(targetSpeed, ship.spec.speed * 0.45);
-              break;
+          if (!isStationary) {
+            for (let j = 0; j < state.ships.length; j++) {
+              if (i === j) continue;
+              const ally = state.ships[j];
+              if (!ally || ally.isDestroyed || ally.faction !== ship.faction) continue;
+              if (isSub !== (ally.key === 'attack_sub')) continue;
+              const sepDist = Math.hypot(ship.mesh.position.x - ally.mesh.position.x, ship.mesh.position.z - ally.mesh.position.z);
+              const safeDist = (ship.spec.length + ally.spec.length) * 0.75;
+              if (sepDist < safeDist && sepDist > 0.01) {
+                const awayAngle = Math.atan2(ship.mesh.position.x - ally.mesh.position.x, ship.mesh.position.z - ally.mesh.position.z);
+                desiredHeading = awayAngle;
+                targetSpeed = Math.max(targetSpeed, ship.spec.speed * 0.45);
+                break;
+              }
             }
           }
 
           let diff = desiredHeading - ship.heading;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          const turnRate = isCarrier ? 0.14 : 0.62;
+          const turnRate = isCarrier ? 0.14 : (isStationary ? 0.35 : 0.62);
           ship.heading += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
           ship.speed += (targetSpeed - ship.speed) * Math.min(1, dt * 1.6);
 
-          ship.mesh.position.x += Math.sin(ship.heading) * ship.speed * dt;
-          ship.mesh.position.z += Math.cos(ship.heading) * ship.speed * dt;
+          if (!isStationary) {
+            ship.mesh.position.x += Math.sin(ship.heading) * ship.speed * dt;
+            ship.mesh.position.z += Math.cos(ship.heading) * ship.speed * dt;
+          }
 
           const bound = 560;
-          if (Math.abs(ship.mesh.position.x) > bound || Math.abs(ship.mesh.position.z) > bound) {
+          if (!isStationary && (Math.abs(ship.mesh.position.x) > bound || Math.abs(ship.mesh.position.z) > bound)) {
             ship.heading = Math.atan2(-ship.mesh.position.x, -ship.mesh.position.z);
           }
 
           if (isSub) {
             ship.subDepth += (targetSubDepth - ship.subDepth) * Math.min(1, dt * 1.8);
           }
-          const yBase = isSub ? ship.subDepth : 0;
-          const waveY = getWaveHeight(ship.mesh.position.x, ship.mesh.position.z, elapsed);
+          const yBase = isSub ? ship.subDepth : (isStationary ? 2.5 : 0);
+          const waveY = isStationary ? 0 : getWaveHeight(ship.mesh.position.x, ship.mesh.position.z, elapsed);
           ship.mesh.position.y = yBase + waveY;
           ship.mesh.rotation.y = ship.heading;
-          ship.mesh.rotation.z = Math.sin(elapsed * 1.8 + i) * 0.03;
-          ship.mesh.rotation.x = Math.cos(elapsed * 1.5 + i) * 0.02;
+          if (!isStationary) {
+            ship.mesh.rotation.z = Math.sin(elapsed * 1.8 + i) * 0.03;
+            ship.mesh.rotation.x = Math.cos(elapsed * 1.5 + i) * 0.02;
+          }
 
           if (isCarrier) {
             const threatInRange = Boolean(nearest && nearest.dist <= getDetectionRadius(ship));
@@ -2603,7 +3414,7 @@
           }
         }
 
-        // Hull-to-hull collision check (mass/HP scaled so small cutters cannot one-shot a battleship)
+        // Hull-to-hull collision check
         for (let i = state.ships.length - 1; i >= 0; i--) {
           const a = state.ships[i];
           if (!a || a.isDestroyed || a.spawnGrace > 0) continue;
@@ -2641,7 +3452,7 @@
           }
         }
 
-        // Update airborne aircraft (role-aware AI, evasive breaks, flares, afterburners)
+        // Update airborne aircraft
         for (let i = state.aircraft.length - 1; i >= 0; i--) {
           const craft = state.aircraft[i];
           if (!craft || craft.isDestroyed || craft.hp <= 0) {
@@ -2664,11 +3475,21 @@
           if (craft.mesh.userData.tailRotor) {
             craft.mesh.userData.tailRotor.rotation.x += dt * 32;
           }
+          if (craft.mesh.userData.rotodome) {
+            craft.mesh.userData.rotodome.rotation.y += dt * 3.8;
+          }
+
+          if (craft.maxAmmo > 0 && craft.ammo <= 0 && craft.reloadTimer > 0) {
+            craft.reloadTimer -= dt;
+            if (craft.reloadTimer <= 0) {
+              craft.ammo = craft.maxAmmo;
+            }
+          }
 
           craft.fuel = Math.max(0, craft.fuel - dt * 1.4);
           craft.flareCooldown = Math.max(0, craft.flareCooldown - dt);
-          const isFlanker = craft.key === 'su_flanker';
-          craft.maneuverPhase += dt * (isFlanker ? 4.2 : (craft.spec.airRole === 'fighter' ? 3.6 : 2.5));
+          const isStealthAgile = craft.key === 'su_flanker' || craft.key === 'j50_fighter' || craft.key === 'su57_fighter';
+          craft.maneuverPhase += dt * (isStealthAgile ? 4.2 : (craft.spec.airRole === 'fighter' ? 3.6 : 2.5));
           craft.evadeTimer = Math.max(0, craft.evadeTimer - dt);
           craft.breakOffTimer = Math.max(0, craft.breakOffTimer - dt);
 
@@ -2677,7 +3498,7 @@
           for (const p of state.projectiles) {
             if (!p || !p.isMissile || p.isInterceptor || !enemies.includes(p.faction)) continue;
             const d = p.mesh.position.distanceTo(craft.mesh.position);
-            if (d < (isFlanker ? 115 : 98)) {
+            if (d < (isStealthAgile ? 115 : 98)) {
               incomingThreat = p;
               break;
             }
@@ -2686,7 +3507,7 @@
           if (incomingThreat) {
             deployCountermeasureFlares(craft);
             if (craft.evadeTimer <= 0) {
-              craft.evadeTimer = isFlanker ? 1.45 : 1.25;
+              craft.evadeTimer = isStealthAgile ? 1.45 : 1.25;
               craft.evadeDir = Math.random() > 0.5 ? 1 : -1;
             }
           }
@@ -2701,9 +3522,10 @@
             : findNearestCarrier(craft);
 
           const needsRepairOrFuel = craft.fuel < 26 || craft.hp < craft.maxHp * 0.45;
+          const needsRearm = craft.maxAmmo > 0 && craft.ammo <= 0;
           const noActiveEnemies = !nearest && carrier;
 
-          if (carrier && (needsRepairOrFuel || noActiveEnemies)) {
+          if (carrier && (needsRepairOrFuel || needsRearm || noActiveEnemies)) {
             const dx = carrier.mesh.position.x - craft.mesh.position.x;
             const dz = carrier.mesh.position.z - craft.mesh.position.z;
             const distToCarrier = Math.hypot(dx, dz);
@@ -2734,9 +3556,9 @@
                 incomingThreat.mesh.position.x - craft.mesh.position.x,
                 incomingThreat.mesh.position.z - craft.mesh.position.z
               );
-              desiredHeading = threatHeading + craft.evadeDir * (Math.PI * (isFlanker ? 0.68 : 0.62));
-              desiredAlt += craft.evadeDir * (isHeliGunship ? 7.5 : (isFlanker ? 14.0 : 11.5));
-              speedMult = isFlanker ? 1.32 : 1.24;
+              desiredHeading = threatHeading + craft.evadeDir * (Math.PI * (isStealthAgile ? 0.68 : 0.62));
+              desiredAlt += craft.evadeDir * (isHeliGunship ? 7.5 : (isStealthAgile ? 14.0 : 11.5));
+              speedMult = isStealthAgile ? 1.32 : 1.24;
             } else if (isHeliGunship) {
               if (distToTarget < 68) {
                 desiredHeading = toLeadHeading + craft.evadeDir * (Math.PI * 0.56);
@@ -2750,22 +3572,22 @@
               desiredAlt = craft.spec.altitude + Math.sin(craft.maneuverPhase * 1.1) * 4.2;
             } else if (craft.breakOffTimer > 0 || distToTarget < 48) {
               if (craft.breakOffTimer <= 0) {
-                craft.breakOffTimer = isFlanker ? 1.25 : 1.45;
+                craft.breakOffTimer = isStealthAgile ? 1.25 : 1.45;
                 craft.evadeDir = Math.random() > 0.5 ? 1 : -1;
               }
-              desiredHeading = toLeadHeading + craft.evadeDir * (isFlanker ? 1.32 : 1.15);
-              desiredAlt = craft.spec.altitude + (isFlanker ? 13.5 : 11.0);
-              speedMult = isFlanker ? 1.26 : 1.16;
+              desiredHeading = toLeadHeading + craft.evadeDir * (isStealthAgile ? 1.32 : 1.15);
+              desiredAlt = craft.spec.altitude + (isStealthAgile ? 13.5 : 11.0);
+              speedMult = isStealthAgile ? 1.26 : 1.16;
             } else {
-              const weave = Math.sin(craft.maneuverPhase) * (isFlanker ? 0.38 : 0.32);
+              const weave = Math.sin(craft.maneuverPhase) * (isStealthAgile ? 0.38 : 0.32);
               desiredHeading = toLeadHeading + weave;
               desiredAlt = (nearest.target.spec && nearest.target.spec.airborne)
-                ? nearest.target.mesh.position.y + Math.sin(craft.maneuverPhase) * (isFlanker ? 8.0 : 6.0)
+                ? nearest.target.mesh.position.y + Math.sin(craft.maneuverPhase) * (isStealthAgile ? 8.0 : 6.0)
                 : craft.spec.altitude - 4.5 + Math.sin(craft.maneuverPhase) * 4.5;
             }
 
             craft.fireCooldown -= dt;
-            if (distToTarget <= craft.spec.range && craft.fireCooldown <= 0) {
+            if (distToTarget <= craft.spec.range && craft.fireCooldown <= 0 && craft.spec.weaponType !== 'none' && (craft.maxAmmo === 0 || craft.ammo > 0)) {
               fireWeapon(craft, nearest.target);
               craft.fireCooldown = craft.spec.fireInterval;
               if (!isHeliGunship && distToTarget < 78 && craft.salvoCounter % 3 === 0) {
@@ -2872,16 +3694,83 @@
           if (craft.refuelTimer <= 0) {
             craft.hp = craft.maxHp;
             craft.fuel = craft.maxFuel;
+            craft.ammo = craft.maxAmmo;
+            craft.reloadTimer = 0;
             const enemyNear = findBestTarget(carrier);
             if (enemyNear) {
               craft.flightState = 'airborne';
               craft.mesh.scale.setScalar(1.0);
               craft.heading = carrier.heading;
-              craft.mesh.position.y = carrier.mesh.position.y + (carrier.key === 'flanker_carrier' ? 10.5 : 8.5);
+              craft.mesh.position.y = carrier.mesh.position.y + ((carrier.key === 'flanker_carrier' || carrier.key === 'su57_carrier') ? 10.5 : 8.5);
             } else {
               craft.flightState = 'deck_ready';
             }
           }
+        }
+
+        // Update sea mines (sweeping & enemy detonation)
+        for (let i = state.mines.length - 1; i >= 0; i--) {
+          const mine = state.mines[i];
+          mine.life -= dt;
+          mine.armTimer = Math.max(0, mine.armTimer - dt);
+          if (mine.life <= 0) {
+            scene.remove(mine.mesh);
+            state.mines.splice(i, 1);
+            continue;
+          }
+
+          mine.mesh.position.y = getWaveHeight(mine.mesh.position.x, mine.mesh.position.z, elapsed) - 0.1;
+          mine.mesh.rotation.y += dt * 0.7;
+
+          let clearedOrDetonated = false;
+          for (const s of state.ships) {
+            if (!s || s.isDestroyed || s.hp <= 0 || s.key === 'attack_sub') continue;
+            const d = Math.hypot(s.mesh.position.x - mine.mesh.position.x, s.mesh.position.z - mine.mesh.position.z);
+            if (s.faction === mine.faction && s.spec.minesweeper && d < 24) {
+              clearedOrDetonated = true;
+              break;
+            }
+            const mineEnemies = ENEMY_MAP[mine.faction] || [];
+            if (mine.armTimer <= 0 && mineEnemies.includes(s.faction) && d < mine.triggerRadius) {
+              createExplosion(mine.mesh.position, 0.95);
+              damageUnit(s, mine.damage);
+              clearedOrDetonated = true;
+              break;
+            }
+          }
+
+          if (clearedOrDetonated) {
+            scene.remove(mine.mesh);
+            state.mines.splice(i, 1);
+          }
+        }
+
+        // Update sonar pulses
+        for (let i = state.sonarPulses.length - 1; i >= 0; i--) {
+          const sp = state.sonarPulses[i];
+          sp.life -= dt;
+          if (sp.life <= 0) {
+            scene.remove(sp.mesh);
+            state.sonarPulses.splice(i, 1);
+            continue;
+          }
+          const progress = 1 - sp.life / sp.maxLife;
+          const currentR = 4 + progress * sp.maxRadius;
+          const scaleFactor = currentR / 3.0;
+          sp.mesh.scale.set(scaleFactor, scaleFactor, 1);
+          sp.mesh.material.opacity = Math.max(0, (1 - progress) * 0.55);
+        }
+
+        // Update repair & oiling beams
+        for (let i = state.supportBeams.length - 1; i >= 0; i--) {
+          const sb = state.supportBeams[i];
+          sb.life -= dt;
+          if (sb.life <= 0) {
+            scene.remove(sb.mesh);
+            state.supportBeams.splice(i, 1);
+            continue;
+          }
+          sb.mesh.material.opacity = Math.max(0, (sb.life / sb.maxLife) * 0.75);
         }
 
         // Update projectiles, flare spoofing, AAM tracking & contrails
@@ -2914,7 +3803,6 @@
                 p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), currentDir);
               }
             } else {
-              // Check if an active countermeasure flare spoofs/distracts this missile
               if (!p.isTorpedo && !p.spoofedByFlare && state.flares.length > 0) {
                 for (const fl of state.flares) {
                   if (fl.life <= 0 || fl.faction === p.faction) continue;
@@ -3174,9 +4062,75 @@
         renderer.render(scene, camera);
       }
 
+      // =========================================================================
+      // 9. LOADING SCREEN & EMPTY STARTUP INITIALIZATION
+      // =========================================================================
+      const TACTICAL_TIPS = [
+        'The sandbox starts on an empty ocean—click anywhere on the sea to deploy vessels or press Fleet Battle for a preset clash.',
+        'J-50 Stealth Fighters and Su-57 Stealth Fighters launch from their dedicated carriers and deploy flares to spoof incoming missiles.',
+        'Repair & Oiling ships continuously restore hull integrity and refuel nearby friendly craft within their support radius.',
+        'Carriers automatically launch deck-reserved aircraft when threats are detected and recover low-fuel or damaged craft.',
+        'Submarines dive deeper during close-range engagements and prioritize high-value capitals with torpedoes.',
+        'Switch to Mode: Pointer when you want to orbit and inspect units without accidentally deploying new vessels.'
+      ];
+
+      function initLoadingScreen() {
+        const screenEl = document.getElementById('loading-screen');
+        const barEl = document.getElementById('load-bar');
+        const pctEl = document.getElementById('load-percent');
+        const tipTextEl = document.getElementById('loading-tip-text');
+        const tipCounterEl = document.getElementById('tip-counter');
+        const statusLabelEl = document.getElementById('load-status-label');
+        const enterBtn = document.getElementById('btn-enter-sim');
+
+        let tipIndex = 0;
+        function showTip(idx) {
+          tipIndex = idx % TACTICAL_TIPS.length;
+          tipTextEl.textContent = TACTICAL_TIPS[tipIndex];
+          tipCounterEl.textContent = `${tipIndex + 1} / ${TACTICAL_TIPS.length}`;
+        }
+        showTip(0);
+
+        const tipInterval = setInterval(() => {
+          showTip(tipIndex + 1);
+        }, 1600);
+
+        let progress = 0;
+        const loadInterval = setInterval(() => {
+          progress = Math.min(100, progress + 20);
+          barEl.style.width = `${progress}%`;
+          pctEl.textContent = `${progress}%`;
+
+          if (progress < 40) {
+            statusLabelEl.textContent = 'Calibrating ocean waves & atmospheric fog...';
+          } else if (progress < 80) {
+            statusLabelEl.textContent = 'Loading J-50, Su-57, carriers, oilers & destroyers...';
+          } else {
+            statusLabelEl.textContent = 'Systems online — ready for deployment';
+          }
+
+          if (progress >= 100) {
+            clearInterval(loadInterval);
+            enterBtn.disabled = false;
+            enterBtn.className = 'px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition cursor-pointer';
+          }
+        }, 160);
+
+        function dismissLoadingScreen() {
+          clearInterval(tipInterval);
+          clearInterval(loadInterval);
+          screenEl.classList.add('hidden-screen');
+          setStatus('Ready — Empty ocean (click sea to deploy or press Fleet Battle)');
+        }
+
+        enterBtn.addEventListener('click', dismissLoadingScreen);
+      }
+
       renderUnitButtons();
-      setupFleetBattle();
+      updateHUDCounters();
+      setStatus('Ready — Empty ocean (click sea to deploy or press Fleet Battle)');
       requestAnimationFrame(animate);
+      initLoadingScreen();
     })();
   </script>
 </body>
