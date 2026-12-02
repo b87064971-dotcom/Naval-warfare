@@ -882,6 +882,31 @@
         stripe.position.set(0, hullH * 0.72, 0);
         group.add(stripe);
 
+        // Non-pirate surface warships & vessels get C-RAM point-defense rotary mounts
+        if (faction !== 'pirate' && key !== 'attack_sub') {
+          const shipCramMounts = [];
+          const mountOffsets = [
+            [-beam * 0.36, hullH + 0.34, len * 0.16],
+            [beam * 0.36, hullH + 0.34, -len * 0.16]
+          ];
+          for (const [cx, cy, cz] of mountOffsets) {
+            const cramGroup = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.36, 10), darkMetalMat);
+            cramGroup.add(base);
+            const dome = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.58), trimMat);
+            dome.position.y = 0.34;
+            cramGroup.add(dome);
+            const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 1.15, 8), darkMetalMat);
+            gunBarrel.rotation.x = Math.PI / 2 - 0.18;
+            gunBarrel.position.set(0, 0.36, 0.62);
+            cramGroup.add(gunBarrel);
+            cramGroup.position.set(cx, cy, cz);
+            group.add(cramGroup);
+            shipCramMounts.push(cramGroup);
+          }
+          group.userData.cramMounts = shipCramMounts;
+        }
+
         if (key === 'container_ship') {
           for (let c = -2; c <= 2; c++) {
             const cMat = new THREE.MeshStandardMaterial({
@@ -1175,6 +1200,7 @@
         scene.add(mesh);
 
         const isCarrier = key === 'fleet_carrier' || key === 'heli_carrier';
+        const hasCRAM = faction !== 'pirate' && key !== 'attack_sub';
         const ship = {
           id: Math.random().toString(36).slice(2, 9),
           key,
@@ -1190,6 +1216,7 @@
           wakeTimer: 0,
           salvoCounter: 0,
           alertHornPlayed: false,
+          hasCRAM,
           cramActiveTimer: 0,
           cramCooldownTimer: 0,
           cramFireTimer: 0,
@@ -1320,13 +1347,27 @@
       }
 
       function createShellMesh(isLmg) {
-        const radius = isLmg ? 0.14 : 0.28;
-        const length = isLmg ? 1.1 : 2.1;
+        const radius = isLmg ? 0.16 : 0.3;
+        const length = isLmg ? 1.8 : 2.6;
         const geo = new THREE.CylinderGeometry(radius, radius, length, 8);
         const mat = new THREE.MeshBasicMaterial({
           color: isLmg ? 0xfef08a : 0xfbbf24
         });
-        return new THREE.Mesh(geo, mat);
+        const shellGroup = new THREE.Group();
+        const core = new THREE.Mesh(geo, mat);
+        shellGroup.add(core);
+
+        const tracerGeo = new THREE.CylinderGeometry(radius * 0.65, radius * 0.1, length * 3.4, 6);
+        const tracerMat = new THREE.MeshBasicMaterial({
+          color: isLmg ? 0xfde047 : 0xfb923c,
+          transparent: true,
+          opacity: 0.72
+        });
+        const tracer = new THREE.Mesh(tracerGeo, tracerMat);
+        tracer.position.y = -length * 1.9;
+        shellGroup.add(tracer);
+
+        return shellGroup;
       }
 
       function fireWeapon(unit, target) {
@@ -1440,8 +1481,8 @@
           }
         }
 
-        // Fire across rotary C-RAM mounts with a tight dispersion cone like a real rotary gun
-        const shotsPerPulse = 2;
+        // Fire across rotary C-RAM mounts with a dense tracer stream like a real rotary gun
+        const shotsPerPulse = 4;
         for (let s = 0; s < shotsPerPulse; s++) {
           const mount = mounts[(s + Math.floor(Math.random() * mounts.length)) % mounts.length];
           const worldOrigin = new THREE.Vector3();
@@ -1469,7 +1510,7 @@
 
           const dir = aimTarget.sub(worldOrigin).normalize();
           const shell = createShellMesh(true);
-          shell.scale.set(1.15, 2.2, 1.15);
+          shell.scale.set(1.3, 2.8, 1.3);
           shell.position.copy(worldOrigin);
           shell.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
           scene.add(shell);
@@ -1478,8 +1519,8 @@
             faction: carrier.faction,
             target: null,
             mesh: shell,
-            vel: dir.multiplyScalar(275),
-            speed: 275,
+            vel: dir.multiplyScalar(320),
+            speed: 320,
             damage: 11,
             life: 1.0,
             isMissile: false,
@@ -1499,7 +1540,7 @@
         carrier.cramFireTimer -= dt;
         if (carrier.cramFireTimer <= 0) {
           fireCRAMBurst(carrier, enemies);
-          carrier.cramFireTimer = 0.055;
+          carrier.cramFireTimer = 0.025;
         }
 
         const deckReady = carrier.reserveCraft.filter(c => !c.isDestroyed && c.flightState === 'deck_ready');
@@ -2022,6 +2063,13 @@
           if (isCarrier) {
             const threatInRange = Boolean(nearest && nearest.dist <= getDetectionRadius(ship));
             updateCarrierOperations(ship, threatInRange, dt);
+          } else if (ship.hasCRAM) {
+            const cramEnemies = ENEMY_MAP[ship.faction] || [];
+            ship.cramFireTimer -= dt;
+            if (ship.cramFireTimer <= 0) {
+              fireCRAMBurst(ship, cramEnemies);
+              ship.cramFireTimer = 0.035;
+            }
           }
 
           if (ship.key !== 'attack_sub' && ship.speed > 0.5) {
@@ -2217,6 +2265,24 @@
               vel: new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.8, (Math.random() - 0.5) * 1.5),
               life: 0.55,
               maxLife: 0.55,
+              isWake: false
+            });
+          } else if (!p.isMissile && Math.random() < 0.65) {
+            const tracerSpark = new THREE.Mesh(
+              new THREE.SphereGeometry(p.isCRAM ? 0.24 : 0.34, 6, 6),
+              new THREE.MeshBasicMaterial({
+                color: p.isCRAM ? 0xfef08a : 0xfbbf24,
+                transparent: true,
+                opacity: 0.75
+              })
+            );
+            tracerSpark.position.copy(p.mesh.position);
+            scene.add(tracerSpark);
+            state.particles.push({
+              mesh: tracerSpark,
+              vel: p.vel.clone().multiplyScalar(0.12),
+              life: 0.14,
+              maxLife: 0.14,
               isWake: false
             });
           }
