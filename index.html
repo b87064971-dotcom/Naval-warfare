@@ -43,7 +43,7 @@
       border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 0.75rem;
     }
-    #loading-screen, #main-menu-screen {
+    #main-menu-screen {
       transition: opacity 0.4s ease, visibility 0.4s ease;
     }
     @keyframes splash-bob {
@@ -115,43 +115,6 @@
   </style>
 </head>
 <body class="text-slate-100">
-  <!-- Loading Screen with Live Battle/Sea Background & >=10s Sequence -->
-  <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4">
-    <div class="loading-glass-card max-w-lg w-full p-6 space-y-5 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-3 h-3 rounded-full bg-sky-400 animate-ping"></div>
-          <div>
-            <div class="text-xs font-bold tracking-widest uppercase text-sky-400">NAVAL-WARFARE COMMAND</div>
-            <h1 class="text-lg font-bold text-slate-100">Initializing Naval Warfare Systems</h1>
-          </div>
-        </div>
-        <span id="load-percent" class="text-xs font-semibold text-sky-300">0%</span>
-      </div>
-
-      <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700/80">
-        <div id="load-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-200" style="width: 0%;"></div>
-      </div>
-
-      <div class="rounded-xl bg-slate-900/85 border border-slate-700/70 p-4 space-y-1.5">
-        <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-          <span>Tactical Tip</span>
-          <span id="tip-counter" class="text-slate-400">1 / 6</span>
-        </div>
-        <p id="loading-tip-text" class="text-xs text-slate-200 leading-relaxed min-h-[2.5rem]">
-          Choose Free World for unlimited sandbox deployment, or test your fleet economy in Survival Mode against enemy waves.
-        </p>
-      </div>
-
-      <div class="flex items-center justify-between gap-3 pt-1">
-        <span id="load-status-label" class="text-[11px] text-slate-300">Generating ocean shaders &amp; fleet hulls...</span>
-        <button id="btn-enter-menu" disabled class="px-4 py-2 rounded-lg bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold text-xs transition cursor-pointer">
-          Continue to Menu
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Opaque Full-Screen Main Menu (Hides sea until a mode is chosen) -->
   <div id="main-menu-screen" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950 p-4 overflow-y-auto">
     <div class="max-w-4xl w-full glass-panel p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-700/80">
@@ -724,10 +687,10 @@
           speed: 15.0,
           length: 54,
           beam: 9.2,
-          weaponType: 'mixed',
-          fireInterval: 1.05,
+          weaponType: 'none',
+          fireInterval: 99,
           range: 195,
-          damage: 28,
+          damage: 0,
           squadronType: 'harrier',
           squadronCount: 10
         },
@@ -742,10 +705,10 @@
           speed: 15.5,
           length: 62,
           beam: 10.6,
-          weaponType: 'mixed',
-          fireInterval: 1.0,
+          weaponType: 'none',
+          fireInterval: 99,
           range: 215,
-          damage: 32,
+          damage: 0,
           squadronType: 'strike_jet',
           squadronCount: 20
         },
@@ -760,10 +723,10 @@
           speed: 15.5,
           length: 64,
           beam: 11.0,
-          weaponType: 'mixed',
-          fireInterval: 0.95,
+          weaponType: 'none',
+          fireInterval: 99,
           range: 225,
-          damage: 34,
+          damage: 0,
           squadronType: 'su_flanker',
           squadronCount: 16
         },
@@ -778,10 +741,10 @@
           speed: 16.5,
           length: 63,
           beam: 10.8,
-          weaponType: 'mixed',
-          fireInterval: 0.95,
+          weaponType: 'none',
+          fireInterval: 99,
           range: 225,
-          damage: 34,
+          damage: 0,
           squadronType: 'j50_fighter',
           squadronCount: 16
         },
@@ -796,10 +759,10 @@
           speed: 16.0,
           length: 65,
           beam: 11.2,
-          weaponType: 'mixed',
-          fireInterval: 0.92,
+          weaponType: 'none',
+          fireInterval: 99,
           range: 230,
-          damage: 36,
+          damage: 0,
           squadronType: 'su57_fighter',
           squadronCount: 16
         },
@@ -1999,7 +1962,7 @@
           group.userData.radar = radar;
         }
 
-        if (key !== 'container_ship' && !isSupportShipKey(key)) {
+        if (key !== 'container_ship' && !isSupportShipKey(key) && !isCarrier) {
           const tScale = key === 'gm_battleship' ? 1.35 : key === 'aegis_destroyer' || key === 'destroyer' || key === 'stealth_destroyer' || key === 'heavy_destroyer' ? 1.0 : 0.8;
           const fwdTurret = createNavalTurret(tScale, superMat, darkMetalMat, trimMat);
           fwdTurret.position.set(0, hullH + 0.25, len * 0.28);
@@ -3593,6 +3556,7 @@
           firePatriotInterceptor(carrier, enemies);
         }
 
+        const totalSlots = Math.max(carrier.deckCount || 0, carrier.reserveCraft.length, 1);
         const deckReady = carrier.reserveCraft.filter(c => !c.isDestroyed && c.flightState === 'deck_ready');
 
         carrier.launchTimer = Math.max(0, carrier.launchTimer - dt);
@@ -3601,6 +3565,15 @@
           nextCraft.flightState = 'airborne';
           nextCraft.mesh.visible = true;
           nextCraft.mesh.scale.setScalar(1.0);
+          nextCraft.hp = nextCraft.maxHp;
+          nextCraft.fuel = nextCraft.maxFuel;
+          if (nextCraft.maxAmmo > 0) nextCraft.ammo = nextCraft.maxAmmo;
+          if (isFighterJetKey(nextCraft.key)) {
+            nextCraft.missiles = nextCraft.maxMissiles || 4;
+            nextCraft.missileReloadTimer = 0;
+          }
+          nextCraft.pitch = 0;
+          nextCraft.roll = 0;
           nextCraft.heading = carrier.heading;
           nextCraft.speed = nextCraft.spec.speed * 1.25;
           nextCraft.velocity.set(Math.sin(carrier.heading) * nextCraft.speed, 4, Math.cos(carrier.heading) * nextCraft.speed);
@@ -3609,10 +3582,17 @@
         }
 
         for (const craft of carrier.reserveCraft) {
-          if (craft.isDestroyed || craft.flightState !== 'deck_ready') continue;
-          const pos = getDeckSlotPosition(carrier, craft.slotIndex, carrier.deckCount);
+          if (craft.isDestroyed || (craft.flightState !== 'deck_ready' && craft.flightState !== 'repairing')) continue;
+          const pos = getDeckSlotPosition(carrier, craft.slotIndex, totalSlots);
+          craft.mesh.visible = true;
+          craft.mesh.scale.setScalar(0.56);
           craft.mesh.position.copy(pos);
           craft.mesh.rotation.set(0, carrier.heading, 0);
+          craft.heading = carrier.heading;
+          craft.pitch = 0;
+          craft.roll = 0;
+          craft.speed = 0;
+          craft.velocity.set(0, 0, 0);
         }
       }
 
@@ -4770,10 +4750,23 @@
             targetSpeedMult = distToCarrier < 45 ? 0.65 : 0.92;
 
             if (distToCarrier < 15) {
-              craft.flightState = 'repairing';
-              craft.refuelTimer = 20.0;
-              craft.mesh.scale.setScalar(0.58);
-              craft.mesh.position.copy(getDeckSlotPosition(carrier, craft.slotIndex, carrier.deckCount));
+              if (!craft.homeCarrier || craft.homeCarrier.isDestroyed) {
+                craft.homeCarrier = carrier;
+              }
+              if (!carrier.reserveCraft.includes(craft)) {
+                craft.slotIndex = carrier.reserveCraft.length;
+                carrier.reserveCraft.push(craft);
+              }
+              const totalSlots = Math.max(carrier.deckCount || 0, carrier.reserveCraft.length, 1);
+              craft.flightState = (needsRepairOrFuel || needsRearm) ? 'repairing' : 'deck_ready';
+              craft.refuelTimer = (needsRepairOrFuel || needsRearm) ? 20.0 : 0;
+              craft.pitch = 0;
+              craft.roll = 0;
+              craft.speed = 0;
+              craft.velocity.set(0, 0, 0);
+              craft.mesh.visible = true;
+              craft.mesh.scale.setScalar(0.56);
+              craft.mesh.position.copy(getDeckSlotPosition(carrier, craft.slotIndex, totalSlots));
               craft.mesh.rotation.set(0, carrier.heading, 0);
               continue;
             }
@@ -4939,7 +4932,7 @@
           }
         }
 
-        // Update carrier-deck repairing & refueling aircraft
+        // Update carrier-deck repairing & refueling aircraft (fuse into deck_ready once restored)
         for (let i = state.aircraft.length - 1; i >= 0; i--) {
           const craft = state.aircraft[i];
           if (!craft || craft.isDestroyed || craft.flightState !== 'repairing') continue;
@@ -4951,90 +4944,109 @@
             continue;
           }
 
-          craft.mesh.position.copy(getDeckSlotPosition(carrier, craft.slotIndex, carrier.deckCount));
+          if (!craft.homeCarrier || craft.homeCarrier.isDestroyed) {
+            craft.homeCarrier = carrier;
+          }
+          if (!carrier.reserveCraft.includes(craft)) {
+            craft.slotIndex = carrier.reserveCraft.length;
+            carrier.reserveCraft.push(craft);
+          }
+
+          const totalSlots = Math.max(carrier.deckCount || 0, carrier.reserveCraft.length, 1);
+          craft.mesh.visible = true;
+          craft.mesh.scale.setScalar(0.56);
+          craft.mesh.position.copy(getDeckSlotPosition(carrier, craft.slotIndex, totalSlots));
           craft.mesh.rotation.set(0, carrier.heading, 0);
+          craft.heading = carrier.heading;
+          craft.pitch = 0;
+          craft.roll = 0;
+          craft.speed = 0;
+          craft.velocity.set(0, 0, 0);
 
           craft.refuelTimer -= dt;
-          craft.hp = Math.min(craft.maxHp, craft.hp + craft.maxHp * 0.06 * dt);
-          craft.fuel = Math.min(craft.maxFuel, craft.fuel + 6.5 * dt);
+          craft.hp = Math.min(craft.maxHp, craft.hp + (craft.maxHp / 20.0) * dt);
+          craft.fuel = Math.min(craft.maxFuel, craft.fuel + (100 / 20.0) * dt);
+          if (craft.maxAmmo > 0) {
+            craft.ammo = Math.min(craft.maxAmmo, craft.ammo + (craft.maxAmmo / 12.0) * dt);
+          }
+          if (isFighterJetKey(craft.key) && craft.maxMissiles > 0) {
+            craft.missiles = craft.maxMissiles;
+            craft.missileReloadTimer = 0;
+          }
 
           if (craft.refuelTimer <= 0 || (craft.hp >= craft.maxHp * 0.98 && craft.fuel >= 98)) {
-            craft.flightState = 'airborne';
-            craft.mesh.scale.setScalar(1.0);
             craft.hp = craft.maxHp;
             craft.fuel = craft.maxFuel;
             if (craft.maxAmmo > 0) craft.ammo = craft.maxAmmo;
-            if (isFighterJetKey(craft.key)) {
-              craft.missiles = craft.maxMissiles || 4;
+            if (isFighterJetKey(craft.key) && craft.maxMissiles > 0) {
+              craft.missiles = craft.maxMissiles;
               craft.missileReloadTimer = 0;
             }
-            craft.heading = carrier.heading;
-            craft.speed = craft.spec.speed * 1.25;
-            craft.velocity.set(Math.sin(carrier.heading) * craft.speed, 4, Math.cos(carrier.heading) * craft.speed);
-            craft.mesh.position.y = carrier.mesh.position.y + 9.0;
+            craft.refuelTimer = 0;
+            craft.flightState = 'deck_ready';
           }
         }
 
-        // Update countermeasure flares
+        // Update flares
         for (let i = state.flares.length - 1; i >= 0; i--) {
           const fl = state.flares[i];
           fl.life -= dt;
-          fl.vel.y -= 9.8 * dt;
-          fl.vel.multiplyScalar(1 - dt * 1.6);
+          fl.vel.y -= 4.5 * dt;
           fl.mesh.position.addScaledVector(fl.vel, dt);
-          const ratio = Math.max(0, fl.life / fl.maxLife);
-          fl.mesh.scale.setScalar(0.5 + ratio * 0.9);
-          fl.mesh.material.opacity = ratio;
+          fl.mesh.material.opacity = Math.max(0, fl.life / fl.maxLife);
           if (fl.life <= 0) {
             scene.remove(fl.mesh);
             state.flares.splice(i, 1);
           }
         }
 
-        // Update deployed sea mines
+        // Update sea mines & minehunters
         for (let i = state.mines.length - 1; i >= 0; i--) {
-          const m = state.mines[i];
-          m.life -= dt;
-          if (m.armTimer > 0) m.armTimer -= dt;
-          m.mesh.position.y = getWaveHeight(m.mesh.position.x, m.mesh.position.z, elapsed) - 0.15;
-          m.mesh.rotation.y += dt * 0.8;
+          const mine = state.mines[i];
+          mine.life -= dt;
+          if (mine.armTimer > 0) mine.armTimer -= dt;
+          mine.mesh.position.y = getWaveHeight(mine.mesh.position.x, mine.mesh.position.z, elapsed) - 0.12;
+          mine.mesh.rotation.y += dt * 0.8;
 
-          let detonated = false;
-          if (m.armTimer <= 0) {
-            const enemies = ENEMY_MAP[m.faction] || [];
+          let removed = mine.life <= 0;
+          if (!removed) {
             for (const s of state.ships) {
-              if (!s || s.isDestroyed || s.hp <= 0 || !enemies.includes(s.faction)) continue;
-              const d = Math.hypot(s.mesh.position.x - m.mesh.position.x, s.mesh.position.z - m.mesh.position.z);
-              if (d <= m.triggerRadius + s.spec.beam * 0.5) {
-                createExplosion(m.mesh.position, 1.15);
-                damageUnit(s, m.damage, false);
-                detonated = true;
+              if (!s || s.isDestroyed || s.hp <= 0) continue;
+              const d = Math.hypot(s.mesh.position.x - mine.mesh.position.x, s.mesh.position.z - mine.mesh.position.z);
+              if (s.spec.minesweeper && d < 42) {
+                createExplosion(mine.mesh.position, 0.35);
+                removed = true;
+                break;
+              }
+              if (mine.armTimer <= 0 && s.faction !== mine.faction && d < mine.triggerRadius + s.spec.beam * 0.5) {
+                createExplosion(mine.mesh.position, 1.15);
+                damageUnit(s, mine.damage, false);
+                removed = true;
                 break;
               }
             }
           }
 
-          if (detonated || m.life <= 0) {
-            scene.remove(m.mesh);
+          if (removed) {
+            scene.remove(mine.mesh);
             state.mines.splice(i, 1);
           }
         }
 
-        // Update sonar pulses
+        // Update sonar pulses & support beams
         for (let i = state.sonarPulses.length - 1; i >= 0; i--) {
           const sp = state.sonarPulses[i];
           sp.life -= dt;
           const progress = 1 - Math.max(0, sp.life / sp.maxLife);
-          const scale = 1 + progress * 22;
-          sp.mesh.scale.setScalar(scale);
-          sp.mesh.material.opacity = (1 - progress) * 0.55;
+          sp.radius = 4 + progress * sp.maxRadius;
+          sp.mesh.scale.setScalar(sp.radius / 4);
+          sp.mesh.material.opacity = Math.max(0, (sp.life / sp.maxLife) * 0.6);
           if (sp.life <= 0) {
             scene.remove(sp.mesh);
             state.sonarPulses.splice(i, 1);
           }
         }
 
-        // Update support repair/oiling beams
         for (let i = state.supportBeams.length - 1; i >= 0; i--) {
           const sb = state.supportBeams[i];
           sb.life -= dt;
@@ -5045,152 +5057,118 @@
           }
         }
 
-        // =====================================================================
-        // PROJECTILES, COLD-LAUNCH HYPERSONICS & FLARE SPOOFING
-        // =====================================================================
+        // Update projectiles, hypersonics, Patriots, flares & boss eye weak spot
         for (let i = state.projectiles.length - 1; i >= 0; i--) {
           const p = state.projectiles[i];
           p.life -= dt;
 
-          if (p.isInterceptor && p.targetProjectile) {
-            if (p.targetProjectile.life <= 0 || state.projectiles.indexOf(p.targetProjectile) === -1) {
-              p.targetProjectile = null;
-            } else {
-              const toMissile = p.targetProjectile.mesh.position.clone().sub(p.mesh.position);
-              const distToMissile = toMissile.length();
-              if (distToMissile > 0.01) {
-                toMissile.normalize();
-                p.vel.lerp(toMissile.multiplyScalar(p.speed), Math.min(1, dt * 11));
-              }
-              if (distToMissile < 6.5) {
-                createExplosion(p.targetProjectile.mesh.position, 0.75);
-                const tIdx = state.projectiles.indexOf(p.targetProjectile);
-                if (tIdx !== -1) {
-                  scene.remove(state.projectiles[tIdx].mesh);
-                  state.projectiles.splice(tIdx, 1);
-                  if (tIdx < i) i--;
-                }
-                scene.remove(p.mesh);
-                state.projectiles.splice(i, 1);
-                continue;
-              }
-            }
-          }
-
-          if (p.isMissile && !p.isInterceptor) {
-            if (p.coldLaunchTimer && p.coldLaunchTimer > 0) {
-              p.coldLaunchTimer -= dt;
-              p.vel.y += 145 * dt;
-              if (p.coldLaunchTimer <= 0 && p.target && !p.target.isDestroyed && p.target.hp > 0) {
-                const toT = p.target.mesh.position.clone().sub(p.mesh.position).normalize();
-                p.vel.copy(toT.multiplyScalar(p.speed));
-              }
-            } else if (!p.spoofedByFlare) {
-              for (const fl of state.flares) {
-                if (fl.faction === p.faction) continue;
-                const dFlare = fl.mesh.position.distanceTo(p.mesh.position);
-                if (dFlare < 38 && Math.random() < dt * 7.5) {
-                  p.spoofedByFlare = fl;
-                  break;
-                }
-              }
-            }
-
-            if (p.spoofedByFlare) {
-              if (p.spoofedByFlare.life > 0) {
-                const toFlare = p.spoofedByFlare.mesh.position.clone().sub(p.mesh.position);
-                if (toFlare.length() > 0.01) {
-                  toFlare.normalize();
-                  p.vel.lerp(toFlare.multiplyScalar(p.speed * 0.92), Math.min(1, dt * 8.5));
-                }
-                if (p.mesh.position.distanceTo(p.spoofedByFlare.mesh.position) < 4.5) {
-                  createExplosion(p.mesh.position, 0.45);
-                  scene.remove(p.mesh);
-                  state.projectiles.splice(i, 1);
-                  continue;
-                }
-              } else {
-                p.spoofedByFlare = null;
-              }
-            } else if (p.target && !p.target.isDestroyed && p.target.hp > 0) {
-              const aimT = p.target.mesh.position.clone();
+          if (p.isHypersonic && p.coldLaunchTimer !== undefined && p.coldLaunchTimer > 0) {
+            p.coldLaunchTimer -= dt;
+            p.mesh.position.addScaledVector(p.vel, dt);
+            if (p.coldLaunchTimer <= 0 && p.target && !p.target.isDestroyed && p.target.hp > 0) {
+              createExplosion(p.mesh.position, 0.45);
+              const targetPos = p.target.mesh.position.clone();
               if (p.target.isBoss && p.target.mesh.userData.eyeSocket) {
-                p.target.mesh.userData.eyeSocket.getWorldPosition(aimT);
+                p.target.mesh.userData.eyeSocket.getWorldPosition(targetPos);
               }
-              const toTarget = aimT.sub(p.mesh.position);
-              if (toTarget.length() > 0.01) {
-                toTarget.normalize();
-                const steerRate = p.isHypersonic ? 11.5 : (p.isAirToAir ? 9.5 : 6.2);
-                p.vel.lerp(toTarget.multiplyScalar(p.speed), Math.min(1, dt * steerRate));
-              }
+              const pitchDir = targetPos.sub(p.mesh.position).normalize();
+              p.vel.copy(pitchDir).multiplyScalar(p.speed);
+              p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pitchDir);
             }
-          } else if (!p.isMissile && !p.isDepthCharge) {
-            p.vel.y -= 9.8 * dt * 0.35;
-          } else if (p.isDepthCharge) {
-            p.vel.y -= 6.0 * dt;
+          } else if (p.isMissile) {
+            if (p.isInterceptor && p.targetProjectile) {
+              const tpIdx = state.projectiles.indexOf(p.targetProjectile);
+              if (tpIdx !== -1) {
+                const desiredDir = p.targetProjectile.mesh.position.clone().sub(p.mesh.position).normalize();
+                const currentDir = p.vel.clone().normalize();
+                currentDir.lerp(desiredDir, Math.min(1, dt * 10)).normalize();
+                p.vel.copy(currentDir).multiplyScalar(p.speed);
+                p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), currentDir);
+              } else {
+                p.life = 0;
+              }
+            } else if (p.target && !p.target.isDestroyed && p.target.hp > 0 && !(p.target.flightState && p.target.flightState !== 'airborne')) {
+              if (!p.isTorpedo && p.target.spec && p.target.spec.airborne && !p.spoofedByFlare) {
+                for (const fl of state.flares) {
+                  if (fl.faction === p.target.faction && p.mesh.position.distanceTo(fl.mesh.position) < 42) {
+                    if (Math.random() < 0.45) {
+                      p.spoofedByFlare = fl;
+                    }
+                    break;
+                  }
+                }
+              }
+
+              const steerTargetPos = (p.spoofedByFlare && p.spoofedByFlare.life > 0)
+                ? p.spoofedByFlare.mesh.position.clone()
+                : p.target.mesh.position.clone();
+
+              if (!p.spoofedByFlare && p.target.isBoss && p.target.mesh.userData.eyeSocket) {
+                p.target.mesh.userData.eyeSocket.getWorldPosition(steerTargetPos);
+              }
+
+              if (p.isTorpedo && !p.isDepthCharge) {
+                steerTargetPos.y = Math.min(-0.6, p.target.mesh.position.y);
+              }
+
+              const distToTarget = p.mesh.position.distanceTo(steerTargetPos);
+              if (!p.spoofedByFlare) {
+                if (distToTarget > (p.closestDist || Infinity) + 12 && (p.closestDist || Infinity) < 35) {
+                  p.life = Math.min(p.life, 0.35);
+                } else {
+                  p.closestDist = Math.min(p.closestDist || Infinity, distToTarget);
+                }
+              }
+
+              const desiredDir = steerTargetPos.sub(p.mesh.position).normalize();
+              const currentDir = p.vel.clone().normalize();
+              const turnRate = p.isHypersonic ? 6.2 : (p.isAirToAir ? 7.2 : (p.isTorpedo ? 4.2 : 5.4));
+              currentDir.lerp(desiredDir, Math.min(1, dt * turnRate)).normalize();
+              p.vel.copy(currentDir).multiplyScalar(p.speed);
+              p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), currentDir);
+            }
+            p.mesh.position.addScaledVector(p.vel, dt);
+          } else {
+            p.mesh.position.addScaledVector(p.vel, dt);
+            if (p.isDepthCharge) {
+              p.vel.y -= 18 * dt;
+            }
           }
 
-          p.mesh.position.addScaledVector(p.vel, dt);
-          if (p.vel.lengthSq() > 0.001) {
-            const dirNow = p.vel.clone().normalize();
-            p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirNow);
-          }
-
-          if (p.isMissile && state.gfxQuality !== 'low' && Math.random() < 0.7) {
-            const trail = new THREE.Mesh(
-              new THREE.SphereGeometry(p.isHypersonic ? 0.55 : 0.34, 5, 5),
-              new THREE.MeshBasicMaterial({
-                color: p.isHypersonic ? 0x7dd3fc : (p.isInterceptor ? 0xbae6fd : 0xcbd5e1),
-                transparent: true,
-                opacity: 0.55
-              })
+          if ((p.isMissile || p.isHypersonic) && state.gfxQuality === 'high' && Math.random() < (p.isHypersonic ? 0.65 : 0.3)) {
+            const smoke = new THREE.Mesh(
+              new THREE.SphereGeometry(p.isHypersonic ? 0.42 : 0.28, 5, 5),
+              new THREE.MeshBasicMaterial({ color: p.isHypersonic ? 0xbae6fd : 0xf1f5f9, transparent: true, opacity: 0.48 })
             );
-            trail.position.copy(p.mesh.position);
-            scene.add(trail);
+            smoke.position.copy(p.mesh.position);
+            scene.add(smoke);
             state.particles.push({
-              mesh: trail,
-              vel: new THREE.Vector3(0, 0.6, 0),
-              life: 0.35,
-              maxLife: 0.35,
+              mesh: smoke,
+              vel: new THREE.Vector3((Math.random() - 0.5) * 2, 1.5, (Math.random() - 0.5) * 2),
+              life: 0.32,
+              maxLife: 0.32,
               isWake: false
             });
           }
 
           let hit = false;
-          const enemies = ENEMY_MAP[p.faction] || [];
 
-          if (!p.spoofedByFlare) {
-            for (const s of state.ships) {
-              if (!s || s.isDestroyed || s.hp <= 0 || !enemies.includes(s.faction)) continue;
-              if (s.key === 'attack_sub' && !p.isTorpedo && p.mesh.position.y < -1.8) continue;
-
-              const hitRadius = s.isBoss ? 24 : (s.spec.length * 0.38 + 2.8);
-              const d = Math.hypot(p.mesh.position.x - s.mesh.position.x, p.mesh.position.z - s.mesh.position.z);
-              const dy = Math.abs(p.mesh.position.y - s.mesh.position.y);
-
-              if (d < hitRadius && dy < (s.isBoss ? 22 : (s.key === 'attack_sub' ? 4.5 : 8.5))) {
-                let hitEye = false;
-                if (s.isBoss && s.mesh.userData.eyeSocket) {
-                  const eyePos = new THREE.Vector3();
-                  s.mesh.userData.eyeSocket.getWorldPosition(eyePos);
-                  if (p.mesh.position.distanceTo(eyePos) < 10.5) {
-                    hitEye = true;
-                  }
-                }
-                createExplosion(p.mesh.position, p.isMissile ? (hitEye ? 1.4 : 0.95) : 0.55);
-                damageUnit(s, p.damage, hitEye);
-                hit = true;
-                break;
-              }
+          if (p.isInterceptor && p.targetProjectile) {
+            const tpIdx = state.projectiles.indexOf(p.targetProjectile);
+            if (tpIdx !== -1 && p.mesh.position.distanceTo(p.targetProjectile.mesh.position) < 6.0) {
+              createExplosion(p.mesh.position, 0.55);
+              scene.remove(p.targetProjectile.mesh);
+              state.projectiles.splice(tpIdx, 1);
+              if (tpIdx < i) i--;
+              hit = true;
             }
           }
 
-          if (!hit && !p.spoofedByFlare) {
+          if (!hit && !p.isTorpedo) {
             for (const a of state.aircraft) {
-              if (!a || a.isDestroyed || a.hp <= 0 || a.flightState !== 'airborne' || !enemies.includes(a.faction)) continue;
-              const d = p.mesh.position.distanceTo(a.mesh.position);
-              if (d < 7.5) {
-                createExplosion(p.mesh.position, 0.65);
+              if (!a || a.isDestroyed || a.hp <= 0 || a.flightState !== 'airborne' || a.faction === p.faction) continue;
+              if (p.mesh.position.distanceTo(a.mesh.position) < 5.0) {
+                createExplosion(p.mesh.position, 0.48);
                 damageUnit(a, p.damage, false);
                 hit = true;
                 break;
@@ -5198,17 +5176,49 @@
             }
           }
 
-          const waterY = getWaveHeight(p.mesh.position.x, p.mesh.position.z, elapsed);
-          if (!hit && !p.isTorpedo && p.mesh.position.y <= waterY) {
-            createExplosion(new THREE.Vector3(p.mesh.position.x, waterY, p.mesh.position.z), 0.42);
-            hit = true;
-          } else if (!hit && p.isTorpedo && p.mesh.position.y < -14) {
-            hit = true;
+          if (!hit) {
+            for (const s of state.ships) {
+              if (!s || s.isDestroyed || s.hp <= 0 || s.faction === p.faction) continue;
+              const hitRadius = Math.max(5.5, s.spec.beam * 0.85);
+              const horizDist = Math.hypot(p.mesh.position.x - s.mesh.position.x, p.mesh.position.z - s.mesh.position.z);
+              const vertDist = Math.abs(p.mesh.position.y - s.mesh.position.y);
+              if (horizDist < hitRadius && vertDist < (s.isBoss ? 26 : 9)) {
+                let hitEye = false;
+                if (s.isBoss && s.mesh.userData.eyeSocket) {
+                  const eyeWorld = new THREE.Vector3();
+                  s.mesh.userData.eyeSocket.getWorldPosition(eyeWorld);
+                  if (p.mesh.position.distanceTo(eyeWorld) < 11.5) {
+                    hitEye = true;
+                  }
+                }
+                createExplosion(p.mesh.position, hitEye ? 0.9 : (p.isHypersonic ? 1.05 : 0.65));
+                damageUnit(s, p.damage, hitEye);
+                hit = true;
+                break;
+              }
+            }
           }
 
-          if (hit || p.life <= 0) {
+          if (hit || p.life <= 0 || (!p.isTorpedo && p.mesh.position.y < -0.5)) {
             scene.remove(p.mesh);
             state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life -= dt;
+          pt.mesh.position.addScaledVector(pt.vel, dt);
+          if (pt.isWake) {
+            pt.mesh.scale.addScalar(dt * 1.4);
+          } else {
+            pt.vel.y -= 18 * dt;
+          }
+          pt.mesh.material.opacity = Math.max(0, (pt.life / pt.maxLife) * (pt.isWake ? 0.35 : 0.9));
+          if (pt.life <= 0) {
+            scene.remove(pt.mesh);
+            state.particles.splice(i, 1);
           }
         }
 
@@ -5222,50 +5232,20 @@
           su.mesh.rotation.z += su.rollRate * dt;
           su.mesh.rotation.x += su.pitchRate * dt;
 
-          su.smokeTimer -= dt;
-          if (su.smokeTimer <= 0 && state.gfxQuality !== 'low') {
-            su.smokeTimer = 0.14;
-            const smoke = new THREE.Mesh(
-              new THREE.SphereGeometry(su.airborne ? 0.85 : 1.5, 6, 6),
-              new THREE.MeshBasicMaterial({ color: su.airborne ? 0xf97316 : 0x1e293b, transparent: true, opacity: 0.65 })
-            );
-            smoke.position.copy(su.mesh.position);
-            scene.add(smoke);
-            state.particles.push({
-              mesh: smoke,
-              vel: new THREE.Vector3((Math.random() - 0.5) * 3, 5 + Math.random() * 4, (Math.random() - 0.5) * 3),
-              life: 0.85,
-              maxLife: 0.85,
-              isWake: false
-            });
+          if (su.airborne && su.mesh.position.y <= 0 && !su.splashed) {
+            su.splashed = true;
+            createExplosion(new THREE.Vector3(su.mesh.position.x, 0.5, su.mesh.position.z), 0.75);
           }
 
-          if (su.life <= 0 || su.mesh.position.y < -28) {
+          if (su.life <= 0) {
             scene.remove(su.mesh);
             state.sinkingUnits.splice(i, 1);
           }
         }
 
-        // Update particles & wakes
-        for (let i = state.particles.length - 1; i >= 0; i--) {
-          const pt = state.particles[i];
-          pt.life -= dt;
-          if (pt.isWake) {
-            const s = 1 + (1 - Math.max(0, pt.life / pt.maxLife)) * 2.2;
-            pt.mesh.scale.set(s, s, 1);
-            pt.mesh.material.opacity = Math.max(0, (pt.life / pt.maxLife) * 0.35);
-          } else {
-            pt.mesh.position.addScaledVector(pt.vel, dt);
-            pt.mesh.material.opacity = Math.max(0, (pt.life / pt.maxLife) * 0.85);
-          }
-          if (pt.life <= 0) {
-            scene.remove(pt.mesh);
-            state.particles.splice(i, 1);
-          }
-        }
-
+        // Update camera
         if (state.freeCam) {
-          const moveSpeed = (keys['ShiftLeft'] || keys['ShiftRight'] ? 140 : 65) * rawDt;
+          const moveSpeed = 65 * rawDt;
           const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
           const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
           if (keys['KeyW'] || keys['ArrowUp']) camera.position.addScaledVector(forward, moveSpeed);
@@ -5273,20 +5253,11 @@
           if (keys['KeyD'] || keys['ArrowRight']) camera.position.addScaledVector(right, moveSpeed);
           if (keys['KeyA'] || keys['ArrowLeft']) camera.position.addScaledVector(right, -moveSpeed);
           if (keys['KeyE']) camera.position.y += moveSpeed;
-          if (keys['KeyQ']) camera.position.y = Math.max(2, camera.position.y - moveSpeed);
+          if (keys['KeyQ']) camera.position.y = Math.max(3, camera.position.y - moveSpeed);
         } else {
-          const panSpeed = 95 * rawDt;
-          const camRight = new THREE.Vector3(Math.cos(orbit.theta), 0, -Math.sin(orbit.theta));
-          const camForward = new THREE.Vector3(-Math.sin(orbit.theta), 0, -Math.cos(orbit.theta));
-          if (keys['KeyW'] || keys['ArrowUp']) orbit.target.addScaledVector(camForward, panSpeed);
-          if (keys['KeyS'] || keys['ArrowDown']) orbit.target.addScaledVector(camForward, -panSpeed);
-          if (keys['KeyD'] || keys['ArrowRight']) orbit.target.addScaledVector(camRight, panSpeed);
-          if (keys['KeyA'] || keys['ArrowLeft']) orbit.target.addScaledVector(camRight, -panSpeed);
-
-          const sinPhi = Math.sin(orbit.phi);
-          camera.position.x = orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta);
-          camera.position.y = Math.max(4, orbit.target.y + orbit.radius * Math.cos(orbit.phi));
-          camera.position.z = orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta);
+          camera.position.x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+          camera.position.y = Math.max(6, orbit.target.y + orbit.radius * Math.cos(orbit.phi));
+          camera.position.z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
           camera.lookAt(orbit.target);
         }
 
@@ -5295,133 +5266,64 @@
       }
 
       // =========================================================================
-      // 11. LOADING SEQUENCE (>=10s) & MODE LAUNCHERS
+      // 11. MAIN MENU MODE LAUNCHERS & INITIALIZATION
       // =========================================================================
-      const TACTICAL_TIPS = [
-        'Choose Free World for unlimited sandbox deployment, or test your fleet economy in Survival Mode against enemy waves.',
-        'Fighter jets carry 4 missiles per sortie (5.5s reload), rely heavily on rapid cannon bursts, and pull high-alpha Cobra maneuvers in pursuit.',
-        'Deploy a Treasury Command Oiler (Money Ship) in Survival Mode to earn extra coins per second and upgrade it up to Level 5.',
-        'Deploy more than 2 Coastal Batteries / Island Fortresses to awaken THE ISLAND — aim or poke directly at its eye!',
-        'Submarines can cold-launch hypersonic missiles from dorsal VLS pods; pair frigates or AWACS aircraft for anti-submarine detection.',
-        'Use Fleet Battle in Free World to watch Allied, Hostile, Coast Guard, and Pirate forces clash across the open sea.'
-      ];
-
-      function startLoadingSequence() {
-        const loadScreen = document.getElementById('loading-screen');
-        const loadBar = document.getElementById('load-bar');
-        const loadPercent = document.getElementById('load-percent');
-        const tipText = document.getElementById('loading-tip-text');
-        const tipCounter = document.getElementById('tip-counter');
-        const statusLabel = document.getElementById('load-status-label');
-        const continueBtn = document.getElementById('btn-enter-menu');
-
-        const totalDurationMs = 10500;
-        const startMs = performance.now();
-        let tipIndex = 0;
-        let lastTipSwitchMs = startMs;
-
-        const statusStages = [
-          'Generating ocean shaders & fleet hulls...',
-          'Calibrating naval radar, sonar & VLS systems...',
-          'Arming fighter cannons, missile racks & flight decks...',
-          'Charting sea lanes & tactical command relays...',
-          'Systems ready — theater selection unlocked.'
-        ];
-
-        function tickLoad(now) {
-          const elapsedMs = now - startMs;
-          const progress = Math.min(1, elapsedMs / totalDurationMs);
-          const pct = Math.floor(progress * 100);
-
-          loadBar.style.width = `${pct}%`;
-          loadPercent.textContent = `${pct}%`;
-
-          const stageIdx = Math.min(statusStages.length - 1, Math.floor(progress * statusStages.length));
-          statusLabel.textContent = statusStages[stageIdx];
-
-          if (now - lastTipSwitchMs >= 2100 && progress < 1) {
-            tipIndex = (tipIndex + 1) % TACTICAL_TIPS.length;
-            tipText.textContent = TACTICAL_TIPS[tipIndex];
-            tipCounter.textContent = `${tipIndex + 1} / ${TACTICAL_TIPS.length}`;
-            lastTipSwitchMs = now;
-          }
-
-          if (progress < 1) {
-            requestAnimationFrame(tickLoad);
-          } else {
-            loadPercent.textContent = '100%';
-            loadBar.style.width = '100%';
-            continueBtn.disabled = false;
-            continueBtn.className = 'px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs transition cursor-pointer shadow-lg shadow-emerald-500/20';
-          }
-        }
-
-        requestAnimationFrame(tickLoad);
-
-        continueBtn.addEventListener('click', () => {
-          if (continueBtn.disabled) return;
-          loadScreen.classList.add('hidden-screen');
-        });
-      }
-
       function enterGameMode(mode) {
         state.gameMode = mode;
         state.inMenu = false;
-        clearSea();
-        resetCameraView();
+        const menuEl = document.getElementById('main-menu-screen');
+        menuEl.classList.add('hidden-screen');
 
         const modeBadge = document.getElementById('mode-badge');
         const fwCounters = document.getElementById('freeworld-counters');
         const survBar = document.getElementById('survival-bar');
         const factionWrap = document.getElementById('faction-selector-wrap');
-        const battleBtn = document.getElementById('btn-battle');
+
+        clearSea();
+        resetCameraView();
 
         if (mode === 'survival') {
+          state.faction = 'allied';
           state.coins = 150;
           state.coinTickAccum = 0;
           state.survivalWave = 1;
           state.waveTimer = 14;
           state.moneyShipUpgradeCost = 75;
-          state.faction = 'allied';
-          state.category = 'surface';
-          state.selectedUnitKey = 'money_ship';
-          state.openSubCategories['Economy & Support'] = true;
 
           modeBadge.textContent = 'SURVIVAL';
           modeBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
           fwCounters.classList.add('hidden');
           survBar.classList.remove('hidden');
           factionWrap.classList.add('hidden');
-          battleBtn.classList.add('hidden');
 
-          spawnUnit('money_ship', 'allied', new THREE.Vector3(-45, 0, 55), 0);
-          spawnUnit('corvette', 'allied', new THREE.Vector3(-15, 0, 45), 0);
-          spawnSurvivalWave(1);
-          state.survivalWave = 2;
+          spawnUnit('money_ship', 'allied', new THREE.Vector3(-35, 0, 55), 0);
+          spawnUnit('corvette', 'allied', new THREE.Vector3(25, 0, 45), 0);
           updateSurvivalHUD();
-          setStatus('Survival Mode active — Wave 1 spawned! Build & upgrade your Money Ship.');
+          setStatus('Survival Mode: Protect your fleet & Money Ship! Waves incoming!');
         } else {
           modeBadge.textContent = 'FREE WORLD';
           modeBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30';
           fwCounters.classList.remove('hidden');
           survBar.classList.add('hidden');
           factionWrap.classList.remove('hidden');
-          battleBtn.classList.remove('hidden');
-          setupFleetBattle();
+
+          spawnUnit('aegis_destroyer', 'allied', new THREE.Vector3(-42, 0, -25), 0.35);
+          spawnUnit('destroyer', 'hostile', new THREE.Vector3(45, 0, 30), -2.7);
+          setStatus('Free World: Click ocean to deploy vessels or hit Fleet Battle');
         }
 
         renderUnitButtons();
-        updateHUDCounters();
-        document.getElementById('main-menu-screen').classList.add('hidden-screen');
       }
 
       document.getElementById('btn-start-freeworld').addEventListener('click', () => enterGameMode('freeworld'));
       document.getElementById('btn-start-survival').addEventListener('click', () => enterGameMode('survival'));
 
-      renderUnitButtons();
-      updateHUDCounters();
-      startLoadingSequence();
-      requestAnimationFrame(animate);
+      window.onload = function () {
+        renderUnitButtons();
+        syncActionDropdownLabels();
+        updateLagThrottle(0.016);
+        requestAnimationFrame(animate);
+      };
     })();
   </script>
 </body>
